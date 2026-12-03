@@ -1,0 +1,56 @@
+---
+// @site-kit/hero — PageHero.astro: the inner-page header. One image (optional), one <h1>,
+// no JavaScript. Same overlay controls, text positions and --hero-* variables as Hero.astro.
+//
+//   <PageHero title="Sourcing" kicker="Services" lead="..." image="folder/photo" alt="..." imageUrl={imageUrl} />
+//   <PageHero {...page.pageHero} imageUrl={imageUrl} />      // from a pageHeroField() object
+//
+// No image = a plain --hero-bg panel. The image is the LCP element: eager + fetchpriority high (B5.5).
+// NB: the prop is `image`, never `slot` (reserved by Astro; it silently deletes the component).
+import HeroText from "./HeroText.astro";
+import { resolveHeroOverlay, heroIsSet } from "./heroOverlay";
+import type { HeroClasses, ImageUrlFn, PageHeroData } from "./types";
+
+interface Props extends PageHeroData {
+  /** Required when `image` is a public id; not needed for URLs/paths or no image. */
+  imageUrl?: ImageUrlFn;
+  overlayStyle?: "brand" | "2-stop" | "3-stop";
+  /** Used when textPosition is blank. */
+  defaultPosition?: string;
+  minHeight?: string;
+  classes?: HeroClasses;
+  class?: string;
+}
+const {
+  title, kicker, lead, image = "", alt = "", imageUrl, heroMeasure,
+  overlayStyle = "2-stop", defaultPosition = "center-left", minHeight = "var(--hero-page-min-height,50vh)",
+  classes = {}, class: extraClass, ...overlayProps
+} = Astro.props;
+
+const input: any = { ...overlayProps };
+if (!heroIsSet(input.textPosition)) input.textPosition = defaultPosition;
+if (!heroIsSet(input.textTheme)) input.textTheme = "light-on-dark";
+const o = resolveHeroOverlay(input, { overlayStyle });
+
+const external = image.startsWith("/") || image.startsWith("http");
+if (image && !external && !imageUrl) {
+  throw new Error("PageHero: `image` is a public id, so the `imageUrl` prop (e.g. cloudinaryUrl(\"cloud-name\")) is required.");
+}
+const widths = [768, 1280, 1920];
+const srcset = image && !external && imageUrl
+  ? widths.map((w) => `${imageUrl(image, { w, h: Math.round((w * 9) / 16) })} ${w}w`).join(", ")
+  : undefined;
+const src = !image ? undefined : external ? image : imageUrl!(image, { w: 1920, h: 1080 });
+---
+<section class:list={["site-hero", "site-hero--page", extraClass]} style={`min-height:${minHeight};position:relative;overflow:hidden`}>
+  <div class="hero-images" style="position:absolute;inset:0;background:var(--hero-bg,#111)">
+    {src && (
+      <img class="hero-img" src={src} srcset={srcset} sizes={srcset ? "100vw" : undefined} alt={alt} width="1920" height="1080" fetchpriority="high" loading="eager" decoding="async" style={o.hasImageOpacity ? `opacity:${o.imageOpacity}` : undefined} />
+    )}
+  </div>
+  {o.scrim !== "none" && <div style={`position:absolute;inset:0;background:${o.scrim}`}></div>}
+  <HeroText o={o} kicker={kicker} headline={title} subheadline={lead} measure={heroMeasure} classes={classes} rootStyle="z-index:2;" />
+</section>
+<style>
+  .site-hero .hero-img{width:100%;height:100%;object-fit:cover;display:block}
+</style>

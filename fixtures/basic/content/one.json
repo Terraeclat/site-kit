@@ -1,0 +1,33 @@
+{
+  "hero": {
+    "timing": {
+      "slideSeconds": 6,
+      "transition": "crossfade",
+      "autoplay": true
+    },
+    "default": {
+      "kicker": "Fixture · Site Kit",
+      "headline": "A hero that works\nwith any number of slides",
+      "subheadline": "Fixture content for the @site-kit/hero build test.",
+      "ctaPrimary": {
+        "label": "Primary action →",
+        "href": "/contact"
+      },
+      "ctaSecondary": {
+        "label": "Secondary ↓",
+        "href": "#next"
+      },
+      "textPosition": "bottom-left",
+      "textTheme": "light-on-dark",
+      "textColor": "",
+      "overlay": 0
+    },
+    "slides": [
+      {
+        "image": "sample",
+        "alt": "Fixture slide 1",
+        "order": 1
+      }
+    ]
+  }
+}

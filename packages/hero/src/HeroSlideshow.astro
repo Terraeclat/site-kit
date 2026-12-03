@@ -1,0 +1,81 @@
+---
+// Internal: slideshow controls (arrows, dots), their CSS and the script. Rendered by
+// Hero.astro ONLY when there are 2+ slides, so a 1-slide hero ships no arrows, dots,
+// CSS for them or JavaScript (Astro only bundles a component's <script>/<style> on
+// pages where the component is actually rendered).
+interface Props { count: number }
+const { count } = Astro.props;
+---
+<button class="hero-nav hero-prev" type="button" aria-label="Previous slide">&#8249;</button>
+<button class="hero-nav hero-next" type="button" aria-label="Next slide">&#8250;</button>
+<div class="hero-dots" role="tablist" aria-label="Choose slide">
+  {Array.from({ length: count }, (_, i) => (
+    <button class:list={["hero-dot", { "is-active": i === 0 }]} type="button" aria-label={`Slide ${i + 1}`}></button>
+  ))}
+</div>
+<style is:global>
+  .site-hero .hero-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:6;width:48px;height:48px;border:none;border-radius:50%;background:rgba(var(--hero-scrim-rgb,16,18,24),.35);color:#fff;font-size:26px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .25s,background .2s}
+  .site-hero:hover .hero-nav,.site-hero:focus-within .hero-nav{opacity:1}
+  .site-hero .hero-nav:hover{background:rgba(var(--hero-scrim-rgb,16,18,24),.65)}
+  .site-hero .hero-prev{left:18px}
+  .site-hero .hero-next{right:18px}
+  .site-hero .hero-dots{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);display:flex;gap:9px;z-index:6}
+  .site-hero .hero-dot{width:9px;height:9px;padding:0;border-radius:50%;border:none;background:rgba(255,255,255,.45);cursor:pointer;transition:background .2s,transform .2s}
+  .site-hero .hero-dot.is-active{background:var(--hero-accent,#c87941);transform:scale(1.25)}
+  @media (hover:none){.site-hero .hero-nav{opacity:.9}}
+  @media (max-width:640px){.site-hero .hero-nav{width:42px;height:42px;font-size:22px}.site-hero .hero-prev{left:8px}.site-hero .hero-next{right:8px}}
+</style>
+<script>
+  document.querySelectorAll<HTMLElement>(".site-hero[data-hero-slideshow]").forEach((root) => {
+    const imgs = Array.from(root.querySelectorAll<HTMLElement>(".hero-images > .hero-layer"));
+    const texts = Array.from(root.querySelectorAll<HTMLElement>(".hero-texts > .hero-layer"));
+    const dots = Array.from(root.querySelectorAll<HTMLElement>(".hero-dot"));
+    const n = imgs.length;
+    if (n <= 1) return;
+    const slideMs = Number(root.dataset.slide) || 6000;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const auto = root.dataset.autoplay === "1" && !reduce;
+    let i = 0;
+    let timer: ReturnType<typeof setInterval> | null = null;
+    // Fetch slides 2+ only after the page (and the LCP image) has loaded.
+    let loaded = false;
+    const loadRest = () => {
+      if (loaded) return;
+      loaded = true;
+      root.querySelectorAll<HTMLElement>("[data-srcset]").forEach((el) => { el.setAttribute("srcset", el.dataset.srcset!); el.removeAttribute("data-srcset"); });
+      root.querySelectorAll<HTMLElement>("img[data-src]").forEach((el) => { el.setAttribute("src", el.dataset.src!); el.removeAttribute("data-src"); });
+    };
+    if (document.readyState === "complete") setTimeout(loadRest, 300);
+    else window.addEventListener("load", () => setTimeout(loadRest, 300), { once: true });
+    const setActive = (el: HTMLElement, on: boolean) => {
+      el.classList.toggle("is-active", on);
+      if (on) { el.removeAttribute("aria-hidden"); el.removeAttribute("inert"); }
+      else { el.setAttribute("aria-hidden", "true"); if (el.parentElement?.classList.contains("hero-texts")) el.setAttribute("inert", ""); }
+    };
+    // Fix vs Noob: the initial show(0) must NOT call loadRest(), or slides 2+ download
+    // immediately and the deferral above is defeated (they would compete with the LCP image).
+    const show = (k: number, initial = false) => {
+      if (!initial) loadRest();
+      i = (k + n) % n;
+      imgs.forEach((el, x) => setActive(el, x === i));
+      texts.forEach((el, x) => setActive(el, x === i));
+      dots.forEach((el, x) => el.classList.toggle("is-active", x === i));
+    };
+    const next = () => show(i + 1);
+    const prev = () => show(i - 1);
+    const restart = () => { if (!auto) return; if (timer) clearInterval(timer); timer = setInterval(next, slideMs); };
+    root.querySelector(".hero-next")?.addEventListener("click", () => { next(); restart(); });
+    root.querySelector(".hero-prev")?.addEventListener("click", () => { prev(); restart(); });
+    dots.forEach((dot, x) => dot.addEventListener("click", () => { show(x); restart(); }));
+    let sx: number | null = null;
+    root.addEventListener("touchstart", (e) => { sx = e.touches[0].clientX; }, { passive: true });
+    root.addEventListener("touchend", (e) => {
+      if (sx === null) return;
+      const dx = e.changedTouches[0].clientX - sx;
+      if (Math.abs(dx) > 40) { dx < 0 ? next() : prev(); restart(); }
+      sx = null;
+    }, { passive: true });
+    show(0, true);
+    restart();
+  });
+</script>

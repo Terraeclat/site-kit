@@ -1,0 +1,21 @@
+---
+import Hero from "@site-kit/hero/Hero.astro";
+import HeroPreload from "@site-kit/hero/HeroPreload.astro";
+import { imageUrl } from "../lib/image";
+import data from "../../content/two.json";
+---
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Fixture: two</title>
+    <HeroPreload hero={data.hero} imageUrl={imageUrl} />
+    <style is:global>
+      :root{--hero-scrim-rgb:26,16,9;--hero-accent:#c87941;--hero-bg:#1a1009}
+      body{margin:0}
+    </style>
+  </head>
+  <body>
+    <Hero hero={data.hero} imageUrl={imageUrl} />
+    <main id="next"><p>Content below the hero.</p></main>
+  </body>
+</html>

@@ -1,0 +1,67 @@
+---
+// Internal: the text block (kicker, headline, sub, CTAs) of one hero slide.
+// Used by Hero.astro (static and per-slide modes) and PageHero.astro. Not exported.
+import { heroGroupStyle, heroMeasureVars, type HeroOverlayResolved } from "./heroOverlay";
+import type { HeroClasses, HeroCta } from "./types";
+
+interface Props {
+  o: HeroOverlayResolved;
+  kicker?: string;
+  headline?: string;
+  subheadline?: string;
+  cp?: HeroCta | null;
+  cs?: HeroCta | null;
+  /** true = <h1> (the one real heading on the page), false = a styled <div>. */
+  heading?: boolean;
+  /** "tight" | "default" | "wide" (heroMeasureVars). */
+  measure?: string | null;
+  classes?: HeroClasses;
+  /** Extra inline style for the outer flex container (e.g. "z-index:2;"). */
+  rootStyle?: string;
+}
+const { o, kicker, headline, subheadline, cp, cs, heading = true, measure, classes = {}, rootStyle = "" } = Astro.props;
+const p = o.pos;
+const lines = String(headline || "").split("\n");
+const mvars = heroMeasureVars(measure);
+const box = `max-width:${mvars ? "var(--hero-box,800px)" : "800px"};text-align:${p.t};${p.t === "center" ? "margin:0 auto;" : p.t === "right" ? "margin-left:auto;" : ""}padding-top:clamp(56px,11vh,140px);padding-bottom:clamp(40px,8vh,100px)${mvars ? `;${mvars}` : ""}`;
+const headBase = `font-family:var(--hero-font-head,Georgia,'Times New Roman',serif);font-weight:500;line-height:1.1;font-size:clamp(2.4rem,min(5.5vw,7.5vh),4.2rem);margin-bottom:clamp(16px,4vh,28px)${mvars ? ";max-width:var(--hero-measure);text-wrap:balance" : ""}`;
+const kickerBase = "font-size:var(--hero-kicker-size,11px);letter-spacing:.22em;text-transform:uppercase;margin-bottom:clamp(12px,3vh,24px);font-weight:600;display:block";
+const subBase = `font-size:1.15rem;max-width:580px;${p.t === "center" ? "margin-left:auto;margin-right:auto;" : p.t === "right" ? "margin-left:auto;" : ""}line-height:1.75;margin-bottom:clamp(24px,5vh,48px);font-weight:300`;
+const wrapClass = classes.wrap ?? "hero-wrap";
+const primaryClass = classes.primary ?? "hero-cta--primary";
+const secondaryClass = classes.secondary ?? "hero-cta--outline";
+---
+<div style={`${rootStyle}position:absolute;inset:0;display:flex;flex-direction:column;justify-content:${p.v};align-items:${p.h}`}>
+  <div class={wrapClass} style="width:100%">
+    <div style={box}>
+      {kicker && (<span style={heroGroupStyle(o.groups.kicker, kickerBase)}>{kicker}</span>)}
+      {heading ? (
+        <h1 style={heroGroupStyle(o.groups.headline, headBase)}>
+          {lines.map((line, li) => (<>{li > 0 && <br />}{line}</>))}
+        </h1>
+      ) : (
+        <div style={heroGroupStyle(o.groups.headline, headBase)}>
+          {lines.map((line, li) => (<>{li > 0 && <br />}{line}</>))}
+        </div>
+      )}
+      {subheadline && (<p style={heroGroupStyle(o.groups.sub, subBase)}>{subheadline}</p>)}
+      {(cp || cs) && (
+        <div style={`display:flex;gap:16px;flex-wrap:wrap;justify-content:${p.h}`}>
+          {cp && (<a href={cp.href || "#"} class:list={["hero-cta", primaryClass]}>{cp.label}</a>)}
+          {cs && (<a href={cs.href || "#"} class:list={["hero-cta", secondaryClass]}>{cs.label}</a>)}
+        </div>
+      )}
+    </div>
+  </div>
+</div>
+
+<style is:global>
+  /* Global (not scoped) so a site can restyle with plain selectors; every colour is a --hero-* variable. */
+  .hero-wrap{max-width:var(--hero-wrap-max,1280px);margin:0 auto;padding:0 var(--hero-wrap-pad,48px)}
+  @media (max-width:640px){.hero-wrap{padding:0 var(--hero-wrap-pad-sm,24px)}}
+  .site-hero .hero-cta{font-size:var(--hero-btn-size,.9rem);padding:var(--hero-btn-pad,16px 36px);font-weight:500;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;display:inline-block;text-decoration:none;transition:background .2s,border-color .2s}
+  .hero-cta--primary{background:var(--hero-accent,#c87941);color:var(--hero-btn-text,#fff);border:none}
+  .hero-cta--primary:hover{background:var(--hero-accent-hover,var(--hero-accent,#c87941));filter:brightness(1.08)}
+  .hero-cta--outline{background:transparent;color:var(--hero-on-dark-head,#fff);border:1.5px solid rgba(255,255,255,.5)}
+  .hero-cta--outline:hover{border-color:var(--hero-on-dark-head,#fff)}
+</style>

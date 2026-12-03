@@ -1,0 +1,15 @@
+---
+// Two <link rel="preload"> tags for the first slide's LCP image. Render inside <head>
+// (e.g. <Fragment slot="head"> in a layout that has a head slot). Uses the same URLs as Hero.astro.
+import { heroPreload } from "./heroImages";
+import type { HeroData, HeroSourcesConfig, ImageUrlFn } from "./types";
+interface Props { hero: HeroData | null | undefined; imageUrl: ImageUrlFn; sourcesConfig?: HeroSourcesConfig }
+const { hero, imageUrl, sourcesConfig } = Astro.props;
+const pre = heroPreload(hero, imageUrl, sourcesConfig);
+---
+{pre && (
+  <>
+    <link rel="preload" as="image" media={pre.mobile.media} imagesrcset={pre.mobile.imagesrcset} imagesizes="100vw" fetchpriority="high" />
+    <link rel="preload" as="image" media={pre.desktop.media} imagesrcset={pre.desktop.imagesrcset} imagesizes="100vw" fetchpriority="high" />
+  </>
+)}

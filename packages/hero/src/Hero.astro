@@ -1,0 +1,144 @@
+---
+// @site-kit/hero — Hero.astro (generalised from Noob District's Hero Builder).
+//
+//   <Hero hero={home.hero} imageUrl={imageUrl} />
+//
+// `hero` = { timing, default, slides[] } (Noob's home.json shape). One slide renders a
+// static hero (no arrows, dots or JavaScript). Two or more render the slideshow:
+// cross-fade autoplay, arrows (hover on desktop, always visible on touch), dots, swipe,
+// prefers-reduced-motion disables autoplay, inactive layers are aria-hidden (+ inert for
+// text), slide 1 is a responsive <picture> with fetchpriority=high, later slides are
+// fetched after window load. One real <h1> (the first slide's headline).
+// Per-slide text/colour/position/overlay override `hero.default` field by field.
+// Site colours/fonts come ONLY from --hero-* CSS variables (see README).
+import HeroText from "./HeroText.astro";
+import HeroSlideshow from "./HeroSlideshow.astro";
+import { heroSlides, heroSources } from "./heroImages";
+import { resolveHeroOverlay, heroIsSet, type HeroOverlayInput } from "./heroOverlay";
+import type { HeroClasses, HeroCta, HeroData, HeroSources, HeroSourcesConfig, HeroTextFields, ImageUrlFn } from "./types";
+
+interface Props {
+  hero: HeroData | null | undefined;
+  /** Builds image URLs from a public id, e.g. cloudinaryUrl("my-cloud"). */
+  imageUrl: ImageUrlFn;
+  /** Override the responsive source-set builder (rarely needed). */
+  sources?: (image: string) => HeroSources;
+  /** Widths/ratios for the default source-set builder. */
+  sourcesConfig?: HeroSourcesConfig;
+  /** Scrim shape used when a slide/default leaves overlayStyle blank. "brand" = Noob's look (overlay 0 = brand gradient); "2-stop"/"3-stop" = overlay 0 is see-through. */
+  overlayStyle?: "brand" | "2-stop" | "3-stop";
+  /** CSS min-height of the section. */
+  minHeight?: string;
+  /** Site classes for the content wrapper and CTAs (defaults use module CSS). */
+  classes?: HeroClasses;
+  id?: string;
+  class?: string;
+}
+const {
+  hero, imageUrl, sources, sourcesConfig, overlayStyle = "brand",
+  minHeight = "max(680px,92vh)", classes = {}, id = "hero", class: extraClass,
+} = Astro.props;
+
+const h = hero || {};
+const d: HeroTextFields = h.default || {};
+const timing = h.timing || {};
+const slideSeconds = Number(timing.slideSeconds) > 0 ? Number(timing.slideSeconds) : 6;
+const autoplay = timing.autoplay !== false;
+
+const slides = heroSlides(h);
+const N = slides.length;
+
+const R = (s: any, k: string) => {
+  const v = s ? s[k] : undefined;
+  return v !== undefined && v !== null && v !== "" ? v : (d as any)[k];
+};
+const Rcta = (s: any, k: string): HeroCta | null => {
+  const v = s && s[k];
+  if (v && v.label) return v;
+  const dv = (d as any)[k];
+  return dv && dv.label ? dv : null;
+};
+
+const OVERRIDE_KEYS = [
+  "kicker", "headline", "subheadline", "textPosition", "textTheme", "textColor", "overlay", "overlayStyle", "link",
+  "kickerColor", "kickerSize", "headlineColor", "headlineSize", "subColor", "subSize", "heroMeasure",
+];
+const hasPerSlide = slides.some(
+  (s: any) =>
+    OVERRIDE_KEYS.some((k) => heroIsSet(s[k])) ||
+    (s.ctaPrimary && s.ctaPrimary.label) ||
+    (s.ctaSecondary && s.ctaSecondary.label)
+);
+
+// Resolved overlay for one slide (null = the default object only), per-field fallback to default.
+const OV_KEYS = ["textPosition", "textTheme", "textColor", "overlay", "overlayStyle", "imageOpacity", "kickerColor", "kickerSize", "headlineColor", "headlineSize", "subColor", "subSize"];
+const resolve = (s: any) => {
+  const input: Record<string, any> = {};
+  for (const k of OV_KEYS) input[k] = R(s, k);
+  if (!heroIsSet(input.textTheme)) input.textTheme = "light-on-dark"; // theme colours always apply (Noob behaviour)
+  const o = resolveHeroOverlay(input as HeroOverlayInput, { overlayStyle });
+  // "brand" scrims always render; v2 scrims render only when overlay is set (> 0).
+  const scrimOn = o.scrim !== "none";
+  return { o, scrimOn };
+};
+const sRes = resolve(null);                // static mode
+const per = slides.map((s) => resolve(s)); // per-slide mode / image opacity
+
+const srcOf = (image: string) =>
+  sources ? sources(image) : heroSources(image, imageUrl, sourcesConfig);
+const [W, H] = sourcesConfig?.desktopRatio ?? [1920, 900];
+const dims = { width: String(W), height: String(H) };
+const photoStyle = (i: number) => (per[i].o.hasImageOpacity ? `--hero-photo-opacity:${per[i].o.imageOpacity}` : undefined);
+---
+
+<section class:list={["site-hero", extraClass]} id={id} data-slide={slideSeconds * 1000} data-autoplay={autoplay ? "1" : "0"} data-hero-slideshow={N > 1 ? "" : undefined} style={`min-height:${minHeight};position:relative;overflow:hidden`}>
+  {/* ── Image layers ── No CSS background image (it would be the LCP and bypass srcset). Slide 1
+      is a responsive <picture> (portrait crop on phones) with fetchpriority=high; slides 2+ carry
+      data-* URLs and are fetched only after window load. Inactive layers are aria-hidden. */}
+  <div class="hero-images" style="position:absolute;inset:0;background:var(--hero-bg,#111)">
+    {slides.map((s, i) => {
+      const src = srcOf(s.image);
+      const alt = s.alt || R(s, "alt") || "";
+      return src.external ? (
+        <img class:list={["hero-layer", "hero-img", { "is-active": i === 0 }]} style={photoStyle(i)} src={i === 0 ? src.src : undefined} data-src={i === 0 ? undefined : src.src} alt={alt} {...dims} fetchpriority={i === 0 ? "high" : undefined} decoding="async" aria-hidden={i === 0 ? undefined : "true"} />
+      ) : i === 0 ? (
+        <picture class="hero-layer is-active" style={photoStyle(i)}>
+          <source media={src.mobileMedia} srcset={src.mobileSrcset} sizes="100vw" />
+          <img class="hero-img" src={src.src} srcset={src.desktopSrcset} sizes="100vw" alt={alt} {...dims} fetchpriority="high" loading="eager" decoding="async" />
+        </picture>
+      ) : (
+        <picture class="hero-layer" style={photoStyle(i)} aria-hidden="true">
+          <source media={src.mobileMedia} data-srcset={src.mobileSrcset} sizes="100vw" />
+          <img class="hero-img" data-src={src.src} data-srcset={src.desktopSrcset} sizes="100vw" alt={alt} {...dims} decoding="async" />
+        </picture>
+      );
+    })}
+  </div>
+
+  {hasPerSlide ? (
+    <div class="hero-texts" style="position:absolute;inset:0;z-index:2">
+      {slides.map((s, i) => (
+        <div class:list={["hero-layer", { "is-active": i === 0 }]} aria-hidden={i === 0 ? undefined : "true"} inert={i === 0 ? undefined : true}>
+          {per[i].scrimOn && <div style={`position:absolute;inset:0;background:${per[i].o.scrim}`}></div>}
+          <HeroText o={per[i].o} kicker={R(s, "kicker")} headline={R(s, "headline")} subheadline={R(s, "subheadline")} cp={Rcta(s, "ctaPrimary")} cs={Rcta(s, "ctaSecondary")} heading={i === 0} measure={R(s, "heroMeasure")} classes={classes} />
+        </div>
+      ))}
+    </div>
+  ) : (
+    <>
+      {sRes.scrimOn && <div style={`position:absolute;inset:0;background:${sRes.o.scrim}`}></div>}
+      <HeroText o={sRes.o} kicker={d.kicker} headline={d.headline} subheadline={d.subheadline} cp={Rcta(null, "ctaPrimary")} cs={Rcta(null, "ctaSecondary")} measure={d.heroMeasure} classes={classes} rootStyle="z-index:2;" />
+    </>
+  )}
+
+  {N > 1 && <HeroSlideshow count={N} />}
+</section>
+
+<style>
+  .site-hero .hero-layer{position:absolute;inset:0;opacity:0;transition:opacity .8s ease}
+  .site-hero .hero-layer.is-active{opacity:var(--hero-photo-opacity,1)}
+  .site-hero .hero-texts > .hero-layer.is-active{opacity:1}
+  .site-hero .hero-img{width:100%;height:100%;object-fit:cover;display:block}
+  .site-hero picture.hero-layer{display:block}
+  @media (prefers-reduced-motion: reduce){.site-hero .hero-layer{transition:none}}
+</style>

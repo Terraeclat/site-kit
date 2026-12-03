@@ -1,0 +1,12 @@
+{
+  "name": "site-kit",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Shared modules for Stephen's Astro + TinaCMS sites.",
+  "license": "MIT",
+  "workspaces": ["packages/*", "fixtures/*"],
+  "scripts": {
+    "test": "npm run test --workspace fixtures/basic",
+    "test:install": "bash scripts/test-install.sh"
+  }
+}
