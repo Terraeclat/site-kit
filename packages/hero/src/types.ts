@@ -61,6 +61,8 @@ export interface HeroSourcesConfig {
   desktopRatio?: [number, number];
   /** [width, height] of the phone crop; default [9, 16]. */
   mobileRatio?: [number, number];
+  /** Width (px) used for the plain `src` fallback. Default: the last desktop width. (v1.1.0) */
+  srcWidth?: number;
 }
 
 export interface HeroClasses {
@@ -69,6 +71,42 @@ export interface HeroClasses {
   /** Primary CTA class. Default "hero-cta--primary" (module CSS). */
   primary?: string;
   /** Secondary CTA class. Default "hero-cta--outline" (module CSS). */
+  secondary?: string;
+  /** Extra class on the in-flow content container (`layout="flow"` only). (v1.1.0) */
+  inner?: string;
+  /** Extra class on the copy block (`layout="flow"` only). (v1.1.0) */
+  copy?: string;
+  /** Site class for the kicker/eyebrow element. Emitted in `typography="site"` or `layout="flow"` only. (v1.1.0) */
+  kicker?: string;
+  /** Site class for the headline. Same rule as `kicker`. (v1.1.0) */
+  headline?: string;
+  /** Site class for the sub-headline / lead. Same rule as `kicker`. (v1.1.0) */
+  sub?: string;
+  /** Site class for the CTA row. Same rule as `kicker`. (v1.1.0) */
+  actions?: string;
+}
+
+/** Page structure. "overlay" (default, v1.0.0): text is absolutely positioned over a min-height box. "flow" (v1.1.0): content sits in the normal flow, so the height follows the content. */
+export type HeroLayout = "overlay" | "flow";
+
+/** "module" (default): the module sets font weight, size, line-height, spacing, CTA case/tracking inline. "site" (v1.1.0): none of that is emitted; the site's own CSS styles the hook classes. Overlay colour/size fields set in the CMS still apply. */
+export type HeroTypography = "module" | "site";
+
+/** One decorative blurred circle (v1.1.0). Numbers are px; strings pass through (e.g. "-10%"). */
+export interface HeroGlowBlob {
+  size?: number | string;     // diameter, default 420
+  color?: string;             // CSS colour, default var(--hero-glow-a / --hero-glow-b, var(--hero-accent))
+  opacity?: number;           // default .5
+  blur?: number | string;     // px, default 90
+  top?: number | string;
+  right?: number | string;
+  bottom?: number | string;
+  left?: number | string;
+}
+
+/** Fallback hrefs for a CTA that has a label but no href. Without one the button is not rendered (v1.1.0). */
+export interface HeroFallbackHrefs {
+  primary?: string;
   secondary?: string;
 }
 

@@ -1,0 +1,13 @@
+---
+// Internal: decorative glow blobs (v1.1.0). Renders nothing when there are no blobs.
+import { heroGlowStyles, HERO_GLOW_DEFAULT } from "./heroGlow";
+import type { HeroGlowBlob } from "./types";
+interface Props { glow?: boolean | HeroGlowBlob[]; defaults?: HeroGlowBlob[] }
+const { glow, defaults = HERO_GLOW_DEFAULT } = Astro.props;
+const styles = heroGlowStyles(glow, defaults);
+---
+{styles.length > 0 && (
+  <div class="hero-glows" aria-hidden="true" style="position:absolute;inset:0;pointer-events:none">
+    {styles.map((st, i) => (<span class={`hero-glow hero-glow--${String.fromCharCode(97 + i)}`} style={st}></span>))}
+  </div>
+)}

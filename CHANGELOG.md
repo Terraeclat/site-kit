@@ -1,6 +1,21 @@
 # Changelog
 
-All notable changes, per package. Tags: `<package>-v<version>` (e.g. `hero-v1.0.0`).
+All notable changes, per package. Tags: `<package>-v<version>` (e.g. `hero-v1.1.0`).
+
+## hero-v1.1.0 — 2026-12-03
+
+Task SS-3a2. Backward compatible with 1.0.0: with no new prop the rendered markup is identical (checked on Noob's 47 built pages: markup outside `<style>` byte-identical to 1.0.0; home hero 0 pixels different from Noob's original local hero at 375/768/1440). Goal: MyTrip's home hero and PageHero reproduce pixel-for-pixel (0 differing pixels, same page heights, at 375/768/1440 on home, about, credits).
+
+### Added
+- `Hero` props: `layout="flow"` (in-flow, height follows content, stacks on mobile; `aside` slot for a second column), `typography="site"` (no inline font/spacing/case; hook classes), `scrim` (custom CSS background for blank overlay), `glow` (decorative blurred blobs), `objectPosition`, `fallbackHrefs`, `sourcesConfig.srcWidth`, slot `cta-icon`, `classes.inner/copy/kicker/headline/sub/actions`.
+- `PageHero` props: `layout="flow"`, `typography`, `ratio` (`null` = no forced crop), `widths`, `srcWidth`, `objectPosition`, `scrim`, `glowFallback`.
+- `@site-kit/hero/heroGlow` (`heroGlowStyles`, defaults), CSS variables listed in the README (`--hero-flow-pad*`, `--hero-split-*`, `--hero-object-position`, `--hero-page-*`, `--hero-glow-*`, `--hero-headline-max`).
+- Fixtures and 46 new test assertions (134 total).
+
+### Changed (behaviour)
+- **A CTA with a label but no href is no longer rendered** (1.0.0 rendered `href="#"`). Give `fallbackHrefs` to keep a button. Noob's content has hrefs on every CTA, so nothing changes there.
+- `.hero-img` gets `object-position: var(--hero-object-position, center)` (same as the default). `PageHero` falls back to `--hero-object-position` via `--hero-page-object-position`.
+- Internal: `HeroText` split into `HeroText` + `HeroCopy`; new internal `HeroGlow`.
 
 ## hero-v1.0.0 — 2026-12-03
 

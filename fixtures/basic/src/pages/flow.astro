@@ -1,0 +1,20 @@
+---
+import Hero from "@site-kit/hero/Hero.astro";
+import { imageUrl } from "../lib/image";
+import data from "../../content/flow.json";
+---
+<html lang="en">
+  <head><meta charset="utf-8" /><title>Fixture: flow</title><style is:global>:root{--hero-bg:#1a1009}body{margin:0}</style></head>
+  <body>
+    <Hero hero={data.hero} imageUrl={imageUrl} layout="flow" typography="site" overlayStyle="2-stop" class="my-hero"
+      scrim="linear-gradient(120deg, rgba(7,21,40,.55), rgba(7,21,40,.25))"
+      glow={[{ size: 460, color: "#14539e", opacity: 0.55, top: -160, right: -120 }, { size: 380, color: "rgba(79,195,224,.5)", opacity: 0.32, bottom: -180, left: -100 }]}
+      objectPosition="center 55%"
+      sourcesConfig={{ desktopWidths: [480, 1200], mobileWidths: [480, 1200], srcWidth: 1200 }}
+      classes={{ wrap: "container", inner: "my-inner", copy: "my-copy", kicker: "my-eyebrow", sub: "my-lead", actions: "my-actions", primary: "btn btn-p", secondary: "btn btn-s" }}>
+      <Fragment slot="cta-icon"><svg class="arrow" viewBox="0 0 24 24"></svg></Fragment>
+      <aside slot="aside" class="panel" aria-label="At a glance"><div>stat</div></aside>
+    </Hero>
+    <main><p>Content.</p></main>
+  </body>
+</html>

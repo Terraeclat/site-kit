@@ -4,7 +4,7 @@ Shared modules for Stephen's Astro + TinaCMS sites. Public repo, MIT.
 
 | Package | What | Install |
 |---|---|---|
-| [`@site-kit/hero`](packages/hero/README.md) | Hero module: 1-N slide hero (1 slide = static, no JS), inner-page hero, overlay controls, Tina schema | `"@site-kit/hero": "github:Terraeclat/site-kit#hero-v1.0.0"` |
+| [`@site-kit/hero`](packages/hero/README.md) | Hero module: 1-N slide hero (1 slide = static, no JS), inner-page hero, overlay controls, Tina schema | `"@site-kit/hero": "github:Terraeclat/site-kit#hero-v1.1.0"` |
 
 Spec and rules: Fable project, `2026-12-03_F_spec_site-standard-v1.md` (section 3). Rule of thumb: if a bug fixed on one site should be fixed on all sites, it belongs here, not in `site-base`.
 
@@ -35,6 +35,6 @@ npm run test:install   # same checks, but with the package installed from a git 
 4. Push (Stephen, after the Netlify credit reset): `git push origin main hero-vX.Y.Z`.
 5. Renovate opens a PR on each site (SS-6). No auto-merge, no auto-deploy.
 
-**Why a script, not just `git tag`:** npm cannot install a sub-folder of a git repo. A site's `github:Terraeclat/site-kit#hero-v1.0.0` installs the repo *root* at that tag, so the tag has to point at a commit whose root is the package. `release.sh` builds exactly that commit (tree = `packages/hero`, parent = the `main` commit it was cut from) and tags it. The tag is therefore not on the `main` line, but it is in this repo and linked to it.
+**Why a script, not just `git tag`:** npm cannot install a sub-folder of a git repo. A site's `github:Terraeclat/site-kit#hero-v1.1.0` installs the repo *root* at that tag, so the tag has to point at a commit whose root is the package. `release.sh` builds exactly that commit (tree = `packages/hero`, parent = the `main` commit it was cut from) and tags it. The tag is therefore not on the `main` line, but it is in this repo and linked to it.
 
 See [CHANGELOG.md](CHANGELOG.md).

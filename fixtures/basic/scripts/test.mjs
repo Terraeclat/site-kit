@@ -95,6 +95,67 @@ console.log("page-hero");
   eq(count(p, /<img\b/g), 0, "plain panel: no <img>");
 }
 
+console.log("flow (v1.1.0: in-flow, aside, glow, custom scrim, icon slot, site typography)");
+{
+  const { markup, html } = page("flow");
+  eq(count(markup, /<h1\b/g), 1, "exactly one <h1>");
+  eq(count(markup, /<script\b(?![^>]*ld\+json)/g), 0, "no <script> (1 slide)");
+  ok(/class="[^"]*site-hero--flow/.test(markup), "section has site-hero--flow");
+  ok(!/min-height/.test(markup.match(/<section[^>]*>/)[0]), "flow: no min-height on the section");
+  ok(!/<div style="position:absolute;inset:0;display:flex/.test(markup), "flow: no absolute text container");
+  ok(/class="container hero-flow hero-flow--split my-inner"/.test(markup), "flow container: wrap + hero-flow + split + inner class");
+  ok(/<aside slot="aside"|<aside class="panel"/.test(markup) && /class="panel"/.test(markup), "aside slot content rendered");
+  ok(markup.indexOf('class="hero-copy my-copy"') < markup.indexOf('class="panel"'), "aside comes after the copy (second column)");
+  eq(count(markup, /class="hero-glow hero-glow--/g), 2, "two glow blobs");
+  ok(/width:460px;height:460px;background:#14539e;top:-160px;right:-120px/.test(markup), "glow blob a styles");
+  ok(/background:linear-gradient\(120deg, rgba\(7,21,40,.55\), rgba\(7,21,40,.25\)\)/.test(markup), "custom scrim applied (overlay blank)");
+  ok(/<svg class="arrow"/.test(markup) && /Primary with icon <svg/.test(markup), "cta-icon slot after the primary label (with a space)");
+  eq(count(markup, /<svg class="arrow"/g), 1, "icon only on the primary CTA");
+  ok(/class="btn btn-p"/.test(markup) && !/hero-cta/.test(markup), "site classes replace the module CTA classes (no .hero-cta size/case rules)");
+  ok(!/href="#"/.test(markup) && !/Secondary without href/.test(markup), "CTA without href is omitted (no href=#)");
+  ok(/class="hero-kicker my-eyebrow"/.test(markup) && /class="hero-headline"/.test(markup) && /class="hero-sub my-lead"/.test(markup) && /class="hero-actions my-actions"/.test(markup), "hook classes + site classes emitted");
+  const hs = markup.match(/<h1[^>]*>/)[0];
+  ok(!/style=/.test(hs), "site typography: <h1> has no inline style");
+  ok(!/letter-spacing|text-transform|font-weight|line-height/.test(markup.replace(/<picture[\s\S]*?<\/picture>/, "")), "site typography: no inline font weight / line-height / tracking / case");
+  ok(/object-position:center 55%/.test(markup), "objectPosition applied to the photo");
+  ok(/w_1200[^"]*\/sample 1200w/.test(markup) && /src="[^"]*w_1200[^"]*"/.test(markup), "sourcesConfig.srcWidth sets the plain src");
+  ok(/--hero-flow-pad/.test(html) && /@media \(width<=900px\)|@media \(max-width:\s*900px\)/.test(html), "flow CSS (stack at 900px) shipped");
+}
+console.log("flow-plain (flow, module typography, no aside)");
+{
+  const { markup } = page("flow-plain");
+  ok(/class="hero-wrap hero-flow"/.test(markup) && !/hero-flow--split/.test(markup), "no aside = single column (no split class)");
+  ok(!/hero-glow/.test(markup), "no glow unless asked");
+  ok(/font-weight:500/.test(markup), "module typography still applies by default");
+}
+console.log("CTA with a label but no href");
+{
+  const a = page("nohref").markup;
+  eq(count(a, /<a\b/g), 0, "no href, no fallback: no buttons rendered");
+  ok(!/hero-cta/.test(a.replace(/<style[\s\S]*?<\/style>/g, "")) || !/class="[^"]*hero-cta/.test(a), "no CTA row");
+  const b = page("nohref-fallback").markup;
+  ok(/<a href="\/contact\/rfq"[^>]*>Primary no href<\/a>/.test(b), "fallbackHrefs.primary used");
+  ok(!/Secondary no href/.test(b), "secondary without fallback is omitted");
+  eq(count(b, /href="#"/g), 0, 'never href="#"');
+}
+console.log("page-hero flow (v1.1.0)");
+{
+  const { markup } = page("page-hero-flow");
+  eq(count(markup, /<h1\b/g), 1, "exactly one <h1>");
+  ok(!/min-height/.test(markup.match(/<section[^>]*>/)[0]), "no 50vh min-height");
+  ok(/class="container hero-flow"/.test(markup), "content-height container");
+  const img = markup.match(/<img\b[^>]*>/)[0];
+  ok(!/h_\d+/.test(img) && !/ width=/.test(img) && /480w/.test(img) && /1200w/.test(img), "ratio null: no forced crop height, no width/height attrs, custom widths");
+  ok(/object-position:center 55%/.test(img), "objectPosition on the photo");
+  ok(/linear-gradient\(120deg, rgba\(7,21,40,.55\)/.test(markup), "custom scrim over the photo");
+  ok(!/hero-glow/.test(markup), "glowFallback not drawn when there is an image");
+  ok(/class="hero-kicker eyebrow"/.test(markup), "kicker site class");
+  const p = page("page-hero-flow-plain").markup;
+  eq(count(p, /<img\b/g), 0, "plain: no <img>");
+  eq(count(p, /class="hero-glow hero-glow--a"/g), 1, "plain: glow fallback drawn");
+  ok(!/linear-gradient\(red, blue\)/.test(p), "plain: custom scrim not drawn without a photo");
+}
+
 // ── 3. unit checks (no build) ───────────────────────────────────────────────
 console.log("heroOverlay / heroImages / cloudinary / tina");
 // Node refuses to strip types under node_modules, so bundle each TS module with esbuild first.
@@ -129,6 +190,13 @@ ok(!src.external && /480w/.test(src.mobileSrcset) && /1920w/.test(src.desktopSrc
 ok(im.heroSources("https://x/y.jpg", url).external && im.heroSources("/p.jpg", url).external, "heroSources: URLs/paths pass through");
 eq(im.heroSlides({ slides: [{ image: "b", order: 2 }, { image: "", order: 0 }, { image: "a", order: 1 }] }).map((s) => s.image).join(), "a,b", "heroSlides: filters empty, sorts by order");
 
+const gl = await imp("heroGlow.ts");
+eq(gl.heroGlowStyles(false, gl.HERO_GLOW_DEFAULT).length, 0, "glow: off by default");
+eq(gl.heroGlowStyles(true, gl.HERO_GLOW_DEFAULT).length, 2, "glow: true = two default blobs");
+eq(gl.heroGlowStyles(true, gl.PAGE_HERO_GLOW_DEFAULT).length, 1, "glow: page default = one blob");
+ok(/top:-160px;right:-120px/.test(gl.heroGlowStyles(true, gl.HERO_GLOW_DEFAULT)[0]), "glow: numbers become px");
+ok(/left:-10%/.test(gl.heroGlowStyles([{ left: "-10%" }], [])[0]), "glow: strings pass through");
+ok(/\/sample 1200w/.test(im.heroSources("sample", url, { desktopWidths: [480, 1200] }).desktopSrcset) && /w_480,/.test(im.heroSources("sample", url, { desktopWidths: [480, 1200], srcWidth: 480 }).src), "heroSources: srcWidth picks the plain src");
 const tina = await imp("tina.ts");
 rmSync(tmp, { recursive: true, force: true });
 const hf = tina.heroField();

@@ -1,0 +1,13 @@
+{
+  "hero": {
+    "timing": { "slideSeconds": 6, "autoplay": true },
+    "default": {
+      "kicker": "Flow · fixture",
+      "headline": "In-flow hero with an aside column",
+      "subheadline": "Height follows the content.",
+      "ctaPrimary": { "label": "Primary with icon", "href": "/go" },
+      "ctaSecondary": { "label": "Secondary without href" }
+    },
+    "slides": [ { "image": "sample", "alt": "Flow fixture", "order": 1 } ]
+  }
+}

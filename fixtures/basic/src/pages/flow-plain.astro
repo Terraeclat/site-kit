@@ -1,0 +1,7 @@
+---
+import Hero from "@site-kit/hero/Hero.astro";
+import { imageUrl } from "../lib/image";
+import data from "../../content/flow.json";
+---
+<html lang="en"><head><meta charset="utf-8" /><title>Fixture: flow plain</title></head>
+  <body><Hero hero={data.hero} imageUrl={imageUrl} layout="flow" /><main><p>Content.</p></main></body></html>

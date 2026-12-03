@@ -1,0 +1,7 @@
+---
+import Hero from "@site-kit/hero/Hero.astro";
+import { imageUrl } from "../lib/image";
+import data from "../../content/nohref.json";
+---
+<html lang="en"><head><meta charset="utf-8" /><title>Fixture: no href, fallback</title></head>
+  <body><Hero hero={data.hero} imageUrl={imageUrl} fallbackHrefs={{ primary: "/contact/rfq" }} /><main><p>Content.</p></main></body></html>

@@ -1,0 +1,12 @@
+---
+import PageHero from "@site-kit/hero/PageHero.astro";
+import { imageUrl } from "../lib/image";
+---
+<html lang="en"><head><meta charset="utf-8" /><title>Fixture: page hero flow</title></head>
+  <body>
+    <PageHero layout="flow" typography="site" title="Flow title" kicker="Eyebrow" lead="Lead" image="sample" alt="x" imageUrl={imageUrl}
+      ratio={null} widths={[480, 1200]} srcWidth={1200} objectPosition="center 55%"
+      scrim="linear-gradient(120deg, rgba(7,21,40,.55), rgba(7,21,40,.25))"
+      glowFallback={true} classes={{ wrap: "container", kicker: "eyebrow", sub: "lead" }} />
+    <main><p>Content.</p></main>
+  </body></html>

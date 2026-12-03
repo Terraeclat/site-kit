@@ -1,0 +1,52 @@
+---
+// Internal: the kicker / headline / sub / CTA elements, with styles and classes already
+// decided by HeroText. Split out so the overlay layout and the in-flow layout (v1.1.0)
+// render exactly the same elements. Not exported.
+import type { HeroCta } from "./types";
+
+interface Props {
+  kicker?: string;
+  headline?: string;
+  subheadline?: string;
+  cp?: HeroCta | null;
+  cs?: HeroCta | null;
+  cpHref?: string;
+  csHref?: string;
+  /** true = <h1>, false = a styled <div>. */
+  heading?: boolean;
+  hasIcon?: boolean;
+  kickerStyle?: string;
+  headStyle?: string;
+  subStyle?: string;
+  actionsStyle?: string;
+  kickerClass?: string;
+  headClass?: string;
+  subClass?: string;
+  actionsClass?: string;
+  primaryClass?: string | string[];
+  secondaryClass?: string | string[];
+}
+const {
+  kicker, headline, subheadline, cp, cs, cpHref, csHref, heading = true, hasIcon = false,
+  kickerStyle, headStyle, subStyle, actionsStyle, kickerClass, headClass, subClass, actionsClass,
+  primaryClass, secondaryClass,
+} = Astro.props;
+const lines = String(headline || "").split("\n");
+---
+{kicker && (<span class={kickerClass} style={kickerStyle}>{kicker}</span>)}
+{heading ? (
+  <h1 class={headClass} style={headStyle}>
+    {lines.map((line, li) => (<>{li > 0 && <br />}{line}</>))}
+  </h1>
+) : (
+  <div class={headClass} style={headStyle}>
+    {lines.map((line, li) => (<>{li > 0 && <br />}{line}</>))}
+  </div>
+)}
+{subheadline && (<p class={subClass} style={subStyle}>{subheadline}</p>)}
+{(cpHref || csHref) && (
+  <div class={actionsClass} style={actionsStyle}>
+    {cp && cpHref && (<a href={cpHref} class:list={primaryClass}>{cp.label}{hasIcon && <>{" "}<slot name="cta-icon" /></>}</a>)}
+    {cs && csHref && (<a href={csHref} class:list={secondaryClass}>{cs.label}</a>)}
+  </div>
+)}

@@ -26,7 +26,7 @@ export function heroSources(image: string, imageUrl: ImageUrlFn, cfg: HeroSource
     mobileMedia: cfg.mobileMedia ?? HERO_MOBILE_MEDIA,
     mobileSrcset: mobileWidths.map((w) => `${m(w)} ${w}w`).join(", "),
     desktopSrcset: desktopWidths.map((w) => `${d(w)} ${w}w`).join(", "),
-    src: d(desktopWidths[desktopWidths.length - 1]),
+    src: d(cfg.srcWidth ?? desktopWidths[desktopWidths.length - 1]),
   };
 }
 

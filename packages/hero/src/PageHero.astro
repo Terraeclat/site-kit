@@ -5,52 +5,88 @@
 //   <PageHero title="Sourcing" kicker="Services" lead="..." image="folder/photo" alt="..." imageUrl={imageUrl} />
 //   <PageHero {...page.pageHero} imageUrl={imageUrl} />      // from a pageHeroField() object
 //
-// No image = a plain --hero-bg panel. The image is the LCP element: eager + fetchpriority high (B5.5).
+// No image = a plain --hero-bg panel (+ optional glow, `glowFallback`). The image is the LCP element: eager + fetchpriority high (B5.5).
 // NB: the prop is `image`, never `slot` (reserved by Astro; it silently deletes the component).
+//
+// v1.1.0 options (all default to the v1.0.0 behaviour): layout="flow" (height follows content),
+// ratio / widths / srcWidth (crop), objectPosition, scrim (custom), glowFallback, typography="site".
 import HeroText from "./HeroText.astro";
+import HeroGlow from "./HeroGlow.astro";
 import { resolveHeroOverlay, heroIsSet } from "./heroOverlay";
-import type { HeroClasses, ImageUrlFn, PageHeroData } from "./types";
+import { PAGE_HERO_GLOW_DEFAULT } from "./heroGlow";
+import type { HeroClasses, HeroGlowBlob, HeroLayout, HeroTypography, ImageUrlFn, PageHeroData } from "./types";
 
 interface Props extends PageHeroData {
   /** Required when `image` is a public id; not needed for URLs/paths or no image. */
   imageUrl?: ImageUrlFn;
   overlayStyle?: "brand" | "2-stop" | "3-stop";
-  /** Used when textPosition is blank. */
+  /** Used when textPosition is blank. Default "center-left" (layout "overlay"); none for "flow". */
   defaultPosition?: string;
+  /** Default `var(--hero-page-min-height,50vh)` for layout "overlay"; none for "flow". */
   minHeight?: string;
+  /** "overlay" (default) = text over a min-height box. "flow" (v1.1.0) = content in the normal flow, height follows content. */
+  layout?: HeroLayout;
+  typography?: HeroTypography;
+  /** Crop passed to imageUrl as h = w * ratio[1] / ratio[0]. Default [16, 9]. `null` = no height (the host's own crop/aspect). */
+  ratio?: [number, number] | null;
+  /** srcset widths. Default [768, 1280, 1920]. */
+  widths?: number[];
+  /** Width for the plain `src`. Default 1920. */
+  srcWidth?: number;
+  /** Inline object-position of the photo, e.g. "center 55%". Variable alternative: --hero-page-object-position. */
+  objectPosition?: string;
+  /** CSS background used when overlay is blank (only drawn when there is an image). */
+  scrim?: string;
+  /** Decorative blobs drawn only when there is NO image. true = one default blob. */
+  glowFallback?: boolean | HeroGlowBlob[];
   classes?: HeroClasses;
   class?: string;
 }
 const {
   title, kicker, lead, image = "", alt = "", imageUrl, heroMeasure,
-  overlayStyle = "2-stop", defaultPosition = "center-left", minHeight = "var(--hero-page-min-height,50vh)",
-  classes = {}, class: extraClass, ...overlayProps
+  overlayStyle = "2-stop", defaultPosition, minHeight, layout = "overlay", typography = "module",
+  ratio = [16, 9], widths = [768, 1280, 1920], srcWidth = 1920, objectPosition,
+  scrim: customScrim, glowFallback, classes = {}, class: extraClass, ...overlayProps
 } = Astro.props;
+const flow = layout === "flow";
+const site = typography === "site";
+const effMinHeight = minHeight ?? (flow ? undefined : "var(--hero-page-min-height,50vh)");
 
 const input: any = { ...overlayProps };
-if (!heroIsSet(input.textPosition)) input.textPosition = defaultPosition;
-if (!heroIsSet(input.textTheme)) input.textTheme = "light-on-dark";
+const pos = defaultPosition ?? (flow ? undefined : "center-left");
+if (pos && !heroIsSet(input.textPosition)) input.textPosition = pos;
+if (!site && !heroIsSet(input.textTheme)) input.textTheme = "light-on-dark";
 const o = resolveHeroOverlay(input, { overlayStyle });
 
 const external = image.startsWith("/") || image.startsWith("http");
 if (image && !external && !imageUrl) {
   throw new Error("PageHero: `image` is a public id, so the `imageUrl` prop (e.g. cloudinaryUrl(\"cloud-name\")) is required.");
 }
-const widths = [768, 1280, 1920];
+const hOf = (w: number) => (ratio ? { w, h: Math.round((w * ratio[1]) / ratio[0]) } : { w });
 const srcset = image && !external && imageUrl
-  ? widths.map((w) => `${imageUrl(image, { w, h: Math.round((w * 9) / 16) })} ${w}w`).join(", ")
+  ? widths.map((w) => `${imageUrl(image, hOf(w))} ${w}w`).join(", ")
   : undefined;
-const src = !image ? undefined : external ? image : imageUrl!(image, { w: 1920, h: 1080 });
+const src = !image ? undefined : external ? image : imageUrl!(image, hOf(srcWidth));
+const dims = ratio ? { width: "1920", height: String(Math.round((1920 * ratio[1]) / ratio[0])) } : {};
+const scrimCss = o.overlaySet ? o.scrim : image && customScrim ? customScrim : o.scrim;
+const imgStyle = [o.hasImageOpacity ? `opacity:${o.imageOpacity}` : "", objectPosition ? `object-position:${objectPosition}` : ""].filter(Boolean).join(";") || undefined;
 ---
-<section class:list={["site-hero", "site-hero--page", extraClass]} style={`min-height:${minHeight};position:relative;overflow:hidden`}>
+<section class:list={["site-hero", "site-hero--page", flow && "site-hero--flow", extraClass]} style={`${effMinHeight ? `min-height:${effMinHeight};` : ""}position:relative;overflow:hidden`}>
   <div class="hero-images" style="position:absolute;inset:0;background:var(--hero-bg,#111)">
     {src && (
-      <img class="hero-img" src={src} srcset={srcset} sizes={srcset ? "100vw" : undefined} alt={alt} width="1920" height="1080" fetchpriority="high" loading="eager" decoding="async" style={o.hasImageOpacity ? `opacity:${o.imageOpacity}` : undefined} />
+      <img class="hero-img" src={src} srcset={srcset} sizes={srcset ? "100vw" : undefined} alt={alt} {...dims} fetchpriority="high" loading="eager" decoding="async" style={imgStyle} />
     )}
   </div>
-  {o.scrim !== "none" && <div style={`position:absolute;inset:0;background:${o.scrim}`}></div>}
-  <HeroText o={o} kicker={kicker} headline={title} subheadline={lead} measure={heroMeasure} classes={classes} rootStyle="z-index:2;" />
+  {scrimCss !== "none" && <div style={`position:absolute;inset:0;background:${scrimCss}`}></div>}
+  {!src && <HeroGlow glow={glowFallback} defaults={PAGE_HERO_GLOW_DEFAULT} />}
+  {flow ? (
+    <div class:list={[classes.wrap ?? "hero-wrap", "hero-flow", classes.inner]}>
+      <HeroText layout="flow" typography={typography} o={o} kicker={kicker} headline={title} subheadline={lead} measure={heroMeasure} classes={classes} />
+    </div>
+  ) : (
+    <HeroText o={o} kicker={kicker} headline={title} subheadline={lead} measure={heroMeasure} classes={classes} rootStyle="z-index:2;" typography={typography} />
+  )}
 </section>
 <style>
-  .site-hero .hero-img{width:100%;height:100%;object-fit:cover;display:block}
+  .site-hero .hero-img{width:100%;height:100%;object-fit:cover;object-position:var(--hero-page-object-position,var(--hero-object-position,center));display:block}
 </style>

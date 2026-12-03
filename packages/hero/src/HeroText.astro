@@ -1,8 +1,14 @@
 ---
 // Internal: the text block (kicker, headline, sub, CTAs) of one hero slide.
 // Used by Hero.astro (static and per-slide modes) and PageHero.astro. Not exported.
+//
+// layout "overlay" (default): absolutely positioned flex container over the hero box (v1.0.0 markup).
+// layout "flow" (v1.1.0): just the copy block, for an in-flow container supplied by the caller.
+// typography "module" (default): module-set font weight/size/line-height/spacing, uppercase CTAs.
+// typography "site" (v1.1.0): no inline typography; hook classes + the site's own CSS decide.
+import HeroCopy from "./HeroCopy.astro";
 import { heroGroupStyle, heroMeasureVars, type HeroOverlayResolved } from "./heroOverlay";
-import type { HeroClasses, HeroCta } from "./types";
+import type { HeroClasses, HeroCta, HeroFallbackHrefs, HeroLayout, HeroTypography } from "./types";
 
 interface Props {
   o: HeroOverlayResolved;
@@ -18,42 +24,75 @@ interface Props {
   classes?: HeroClasses;
   /** Extra inline style for the outer flex container (e.g. "z-index:2;"). */
   rootStyle?: string;
+  layout?: HeroLayout;
+  typography?: HeroTypography;
+  fallbackHrefs?: HeroFallbackHrefs;
+  /** The caller forwards a `cta-icon` slot (rendered after the primary label). */
+  hasIcon?: boolean;
 }
-const { o, kicker, headline, subheadline, cp, cs, heading = true, measure, classes = {}, rootStyle = "" } = Astro.props;
+const {
+  o, kicker, headline, subheadline, cp, cs, heading = true, measure, classes = {}, rootStyle = "",
+  layout = "overlay", typography = "module", fallbackHrefs = {}, hasIcon = false,
+} = Astro.props;
 const p = o.pos;
-const lines = String(headline || "").split("\n");
 const mvars = heroMeasureVars(measure);
+const flow = layout === "flow";
+const site = typography === "site";
+const hooks = flow || site;
+const cls = (...a: (string | false | undefined)[]) => a.filter(Boolean).join(" ") || undefined;
+
+// Module typography (v1.0.0 values, unchanged).
 const box = `max-width:${mvars ? "var(--hero-box,800px)" : "800px"};text-align:${p.t};${p.t === "center" ? "margin:0 auto;" : p.t === "right" ? "margin-left:auto;" : ""}padding-top:clamp(56px,11vh,140px);padding-bottom:clamp(40px,8vh,100px)${mvars ? `;${mvars}` : ""}`;
 const headBase = `font-family:var(--hero-font-head,Georgia,'Times New Roman',serif);font-weight:500;line-height:1.1;font-size:clamp(2.4rem,min(5.5vw,7.5vh),4.2rem);margin-bottom:clamp(16px,4vh,28px)${mvars ? ";max-width:var(--hero-measure);text-wrap:balance" : ""}`;
 const kickerBase = "font-size:var(--hero-kicker-size,11px);letter-spacing:.22em;text-transform:uppercase;margin-bottom:clamp(12px,3vh,24px);font-weight:600;display:block";
 const subBase = `font-size:1.15rem;max-width:580px;${p.t === "center" ? "margin-left:auto;margin-right:auto;" : p.t === "right" ? "margin-left:auto;" : ""}line-height:1.75;margin-bottom:clamp(24px,5vh,48px);font-weight:300`;
+const actionsBase = `display:flex;gap:16px;flex-wrap:wrap;justify-content:${p.h}`;
+
+// Site typography: only what the CMS explicitly sets (colour/size groups, measure, sub alignment).
+const headSite = mvars ? "max-width:var(--hero-measure);text-wrap:balance" : "";
+const kickerStyle = heroGroupStyle(o.groups.kicker, site ? "" : kickerBase);
+const headStyle = heroGroupStyle(o.groups.headline, site ? headSite : headBase);
+const subStyle = heroGroupStyle(o.groups.sub, site ? o.subAlign : subBase);
+const actionsStyle = site ? undefined : actionsBase;
+
 const wrapClass = classes.wrap ?? "hero-wrap";
-const primaryClass = classes.primary ?? "hero-cta--primary";
-const secondaryClass = classes.secondary ?? "hero-cta--outline";
+const baseCta = (own: string | undefined, fallback: string): string[] =>
+  site && own ? [own] : ["hero-cta", own ?? fallback];
+const primaryClass = baseCta(classes.primary, "hero-cta--primary");
+const secondaryClass = baseCta(classes.secondary, "hero-cta--outline");
+
+const cpHref = cp?.href || fallbackHrefs.primary || undefined;
+const csHref = cs?.href || fallbackHrefs.secondary || undefined;
+
+const copyProps = {
+  kicker, headline, subheadline, cp, cs, cpHref, csHref, heading, hasIcon,
+  kickerStyle, headStyle, subStyle, actionsStyle,
+  kickerClass: cls(hooks && "hero-kicker", classes.kicker),
+  headClass: cls(hooks && "hero-headline", classes.headline),
+  subClass: cls(hooks && "hero-sub", classes.sub),
+  actionsClass: cls(hooks && "hero-actions", classes.actions),
+  primaryClass, secondaryClass,
+};
+// In-flow copy block: alignment only; spacing/padding belong to the caller's container.
+const copyStyle = [
+  o.hasPosition ? `text-align:${p.t}` : "",
+  flow && !site ? `max-width:${mvars ? "var(--hero-box,800px)" : "800px"}${p.t === "center" ? ";margin:0 auto" : p.t === "right" ? ";margin-left:auto" : ""}` : "",
+  mvars,
+].filter(Boolean).join(";") || undefined;
 ---
-<div style={`${rootStyle}position:absolute;inset:0;display:flex;flex-direction:column;justify-content:${p.v};align-items:${p.h}`}>
-  <div class={wrapClass} style="width:100%">
-    <div style={box}>
-      {kicker && (<span style={heroGroupStyle(o.groups.kicker, kickerBase)}>{kicker}</span>)}
-      {heading ? (
-        <h1 style={heroGroupStyle(o.groups.headline, headBase)}>
-          {lines.map((line, li) => (<>{li > 0 && <br />}{line}</>))}
-        </h1>
-      ) : (
-        <div style={heroGroupStyle(o.groups.headline, headBase)}>
-          {lines.map((line, li) => (<>{li > 0 && <br />}{line}</>))}
-        </div>
-      )}
-      {subheadline && (<p style={heroGroupStyle(o.groups.sub, subBase)}>{subheadline}</p>)}
-      {(cp || cs) && (
-        <div style={`display:flex;gap:16px;flex-wrap:wrap;justify-content:${p.h}`}>
-          {cp && (<a href={cp.href || "#"} class:list={["hero-cta", primaryClass]}>{cp.label}</a>)}
-          {cs && (<a href={cs.href || "#"} class:list={["hero-cta", secondaryClass]}>{cs.label}</a>)}
-        </div>
-      )}
+{flow ? (
+  <div class={cls("hero-copy", classes.copy)} style={copyStyle}>
+    <HeroCopy {...copyProps}><Fragment slot="cta-icon"><slot name="cta-icon" /></Fragment></HeroCopy>
+  </div>
+) : (
+  <div style={`${rootStyle}position:absolute;inset:0;display:flex;flex-direction:column;justify-content:${p.v};align-items:${p.h}`}>
+    <div class={wrapClass} style="width:100%">
+      <div style={site ? `${box.replace(/;?padding-top:[^;]*;padding-bottom:[^;]*/, "")}` : box}>
+        <HeroCopy {...copyProps}><Fragment slot="cta-icon"><slot name="cta-icon" /></Fragment></HeroCopy>
+      </div>
     </div>
   </div>
-</div>
+)}
 
 <style is:global>
   /* Global (not scoped) so a site can restyle with plain selectors; every colour is a --hero-* variable. */
@@ -64,4 +103,16 @@ const secondaryClass = classes.secondary ?? "hero-cta--outline";
   .hero-cta--primary:hover{background:var(--hero-accent-hover,var(--hero-accent,#c87941));filter:brightness(1.08)}
   .hero-cta--outline{background:transparent;color:var(--hero-on-dark-head,#fff);border:1.5px solid rgba(255,255,255,.5)}
   .hero-cta--outline:hover{border-color:var(--hero-on-dark-head,#fff)}
+  /* v1.1.0 in-flow layout (layout="flow"): the content container is in the normal flow, so the hero's height follows its content. */
+  .site-hero .hero-flow{position:relative;z-index:2;padding:var(--hero-flow-pad,92px 24px 96px)}
+  .site-hero .hero-flow--split{display:grid;grid-template-columns:var(--hero-split-cols,1.35fr .9fr);gap:var(--hero-split-gap,56px);align-items:center}
+  :where(.site-hero .hero-headline){max-width:var(--hero-headline-max,none)} /* zero specificity: any site rule wins */
+  @media (max-width:900px){
+    .site-hero .hero-flow{padding:var(--hero-flow-pad-md,70px 24px 76px)}
+    .site-hero .hero-flow--split{grid-template-columns:1fr;gap:var(--hero-split-gap-md,40px)}
+  }
+  @media (max-width:560px){.site-hero .hero-flow{padding:var(--hero-flow-pad-sm,56px 20px 60px)}}
+  /* PageHero in flow layout */
+  .site-hero--page .hero-flow{max-width:var(--hero-page-flow-max,820px);padding:var(--hero-page-flow-pad,76px 24px)}
+  @media (max-width:700px){.site-hero--page .hero-flow{padding:var(--hero-page-flow-pad-sm,56px 20px)}}
 </style>

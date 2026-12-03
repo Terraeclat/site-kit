@@ -13,9 +13,10 @@
 // Site colours/fonts come ONLY from --hero-* CSS variables (see README).
 import HeroText from "./HeroText.astro";
 import HeroSlideshow from "./HeroSlideshow.astro";
+import HeroGlow from "./HeroGlow.astro";
 import { heroSlides, heroSources } from "./heroImages";
 import { resolveHeroOverlay, heroIsSet, type HeroOverlayInput } from "./heroOverlay";
-import type { HeroClasses, HeroCta, HeroData, HeroSources, HeroSourcesConfig, HeroTextFields, ImageUrlFn } from "./types";
+import type { HeroClasses, HeroCta, HeroData, HeroFallbackHrefs, HeroGlowBlob, HeroLayout, HeroSources, HeroSourcesConfig, HeroTextFields, HeroTypography, ImageUrlFn } from "./types";
 
 interface Props {
   hero: HeroData | null | undefined;
@@ -27,8 +28,20 @@ interface Props {
   sourcesConfig?: HeroSourcesConfig;
   /** Scrim shape used when a slide/default leaves overlayStyle blank. "brand" = Noob's look (overlay 0 = brand gradient); "2-stop"/"3-stop" = overlay 0 is see-through. */
   overlayStyle?: "brand" | "2-stop" | "3-stop";
-  /** CSS min-height of the section. */
+  /** CSS min-height of the section. Default: `max(680px,92vh)` for layout "overlay", none for "flow". */
   minHeight?: string;
+  /** "overlay" (default, v1.0.0): text over a min-height box. "flow" (v1.1.0): content in the normal flow, height follows content, stacks on phones; first slide's text only. Add `<aside slot="aside">` for a second column. */
+  layout?: HeroLayout;
+  /** "module" (default) or "site" (v1.1.0): "site" emits no inline font/spacing/case styles; style the hook classes yourself. */
+  typography?: HeroTypography;
+  /** CSS background used when overlay is blank (v1.1.0), e.g. `linear-gradient(120deg, rgba(7,21,40,.55), rgba(7,21,40,.25))`. An explicit overlay (incl. 0) still wins. */
+  scrim?: string;
+  /** Decorative blurred circles (v1.1.0). true = two defaults; or your own list. */
+  glow?: boolean | HeroGlowBlob[];
+  /** Inline `object-position` for the photo (v1.1.0). For responsive values set the `--hero-object-position` variable instead. */
+  objectPosition?: string;
+  /** href used when a CTA has a label but no href (v1.1.0). Without one that button is not rendered. */
+  fallbackHrefs?: HeroFallbackHrefs;
   /** Site classes for the content wrapper and CTAs (defaults use module CSS). */
   classes?: HeroClasses;
   id?: string;
@@ -36,8 +49,14 @@ interface Props {
 }
 const {
   hero, imageUrl, sources, sourcesConfig, overlayStyle = "brand",
-  minHeight = "max(680px,92vh)", classes = {}, id = "hero", class: extraClass,
+  minHeight, layout = "overlay", typography = "module", scrim: customScrim, glow, objectPosition,
+  fallbackHrefs, classes = {}, id = "hero", class: extraClass,
 } = Astro.props;
+const flow = layout === "flow";
+const site = typography === "site";
+const hasAside = flow && Astro.slots.has("aside");
+const hasIcon = Astro.slots.has("cta-icon");
+const effMinHeight = minHeight ?? (flow ? undefined : "max(680px,92vh)");
 
 const h = hero || {};
 const d: HeroTextFields = h.default || {};
@@ -63,7 +82,7 @@ const OVERRIDE_KEYS = [
   "kicker", "headline", "subheadline", "textPosition", "textTheme", "textColor", "overlay", "overlayStyle", "link",
   "kickerColor", "kickerSize", "headlineColor", "headlineSize", "subColor", "subSize", "heroMeasure",
 ];
-const hasPerSlide = slides.some(
+const hasPerSlide = !flow && slides.some(
   (s: any) =>
     OVERRIDE_KEYS.some((k) => heroIsSet(s[k])) ||
     (s.ctaPrimary && s.ctaPrimary.label) ||
@@ -75,11 +94,13 @@ const OV_KEYS = ["textPosition", "textTheme", "textColor", "overlay", "overlaySt
 const resolve = (s: any) => {
   const input: Record<string, any> = {};
   for (const k of OV_KEYS) input[k] = R(s, k);
-  if (!heroIsSet(input.textTheme)) input.textTheme = "light-on-dark"; // theme colours always apply (Noob behaviour)
+  if (!site && !heroIsSet(input.textTheme)) input.textTheme = "light-on-dark"; // theme colours always apply (Noob behaviour); site typography leaves colours to site CSS
   const o = resolveHeroOverlay(input as HeroOverlayInput, { overlayStyle });
   // "brand" scrims always render; v2 scrims render only when overlay is set (> 0).
-  const scrimOn = o.scrim !== "none";
-  return { o, scrimOn };
+  const useCustom = !!customScrim && !o.overlaySet;
+  const scrimCss = useCustom ? customScrim! : o.scrim;
+  const scrimOn = scrimCss !== "none";
+  return { o, scrimOn, scrimCss };
 };
 const sRes = resolve(null);                // static mode
 const per = slides.map((s) => resolve(s)); // per-slide mode / image opacity
@@ -88,10 +109,11 @@ const srcOf = (image: string) =>
   sources ? sources(image) : heroSources(image, imageUrl, sourcesConfig);
 const [W, H] = sourcesConfig?.desktopRatio ?? [1920, 900];
 const dims = { width: String(W), height: String(H) };
+const imgStyle = objectPosition ? `object-position:${objectPosition}` : undefined;
 const photoStyle = (i: number) => (per[i].o.hasImageOpacity ? `--hero-photo-opacity:${per[i].o.imageOpacity}` : undefined);
 ---
 
-<section class:list={["site-hero", extraClass]} id={id} data-slide={slideSeconds * 1000} data-autoplay={autoplay ? "1" : "0"} data-hero-slideshow={N > 1 ? "" : undefined} style={`min-height:${minHeight};position:relative;overflow:hidden`}>
+<section class:list={["site-hero", flow && "site-hero--flow", extraClass]} id={id} data-slide={slideSeconds * 1000} data-autoplay={autoplay ? "1" : "0"} data-hero-slideshow={N > 1 ? "" : undefined} style={`${effMinHeight ? `min-height:${effMinHeight};` : ""}position:relative;overflow:hidden`}>
   {/* ── Image layers ── No CSS background image (it would be the LCP and bypass srcset). Slide 1
       is a responsive <picture> (portrait crop on phones) with fetchpriority=high; slides 2+ carry
       data-* URLs and are fetched only after window load. Inactive layers are aria-hidden. */}
@@ -100,16 +122,16 @@ const photoStyle = (i: number) => (per[i].o.hasImageOpacity ? `--hero-photo-opac
       const src = srcOf(s.image);
       const alt = s.alt || R(s, "alt") || "";
       return src.external ? (
-        <img class:list={["hero-layer", "hero-img", { "is-active": i === 0 }]} style={photoStyle(i)} src={i === 0 ? src.src : undefined} data-src={i === 0 ? undefined : src.src} alt={alt} {...dims} fetchpriority={i === 0 ? "high" : undefined} decoding="async" aria-hidden={i === 0 ? undefined : "true"} />
+        <img class:list={["hero-layer", "hero-img", { "is-active": i === 0 }]} style={[photoStyle(i), imgStyle].filter(Boolean).join(";") || undefined} src={i === 0 ? src.src : undefined} data-src={i === 0 ? undefined : src.src} alt={alt} {...dims} fetchpriority={i === 0 ? "high" : undefined} decoding="async" aria-hidden={i === 0 ? undefined : "true"} />
       ) : i === 0 ? (
         <picture class="hero-layer is-active" style={photoStyle(i)}>
           <source media={src.mobileMedia} srcset={src.mobileSrcset} sizes="100vw" />
-          <img class="hero-img" src={src.src} srcset={src.desktopSrcset} sizes="100vw" alt={alt} {...dims} fetchpriority="high" loading="eager" decoding="async" />
+          <img class="hero-img" style={imgStyle} src={src.src} srcset={src.desktopSrcset} sizes="100vw" alt={alt} {...dims} fetchpriority="high" loading="eager" decoding="async" />
         </picture>
       ) : (
         <picture class="hero-layer" style={photoStyle(i)} aria-hidden="true">
           <source media={src.mobileMedia} data-srcset={src.mobileSrcset} sizes="100vw" />
-          <img class="hero-img" data-src={src.src} data-srcset={src.desktopSrcset} sizes="100vw" alt={alt} {...dims} decoding="async" />
+          <img class="hero-img" style={imgStyle} data-src={src.src} data-srcset={src.desktopSrcset} sizes="100vw" alt={alt} {...dims} decoding="async" />
         </picture>
       );
     })}
@@ -119,15 +141,25 @@ const photoStyle = (i: number) => (per[i].o.hasImageOpacity ? `--hero-photo-opac
     <div class="hero-texts" style="position:absolute;inset:0;z-index:2">
       {slides.map((s, i) => (
         <div class:list={["hero-layer", { "is-active": i === 0 }]} aria-hidden={i === 0 ? undefined : "true"} inert={i === 0 ? undefined : true}>
-          {per[i].scrimOn && <div style={`position:absolute;inset:0;background:${per[i].o.scrim}`}></div>}
-          <HeroText o={per[i].o} kicker={R(s, "kicker")} headline={R(s, "headline")} subheadline={R(s, "subheadline")} cp={Rcta(s, "ctaPrimary")} cs={Rcta(s, "ctaSecondary")} heading={i === 0} measure={R(s, "heroMeasure")} classes={classes} />
+          {per[i].scrimOn && <div style={`position:absolute;inset:0;background:${per[i].scrimCss}`}></div>}
+          <HeroText o={per[i].o} kicker={R(s, "kicker")} headline={R(s, "headline")} subheadline={R(s, "subheadline")} cp={Rcta(s, "ctaPrimary")} cs={Rcta(s, "ctaSecondary")} heading={i === 0} measure={R(s, "heroMeasure")} classes={classes} fallbackHrefs={fallbackHrefs} typography={typography} hasIcon={hasIcon}><Fragment slot="cta-icon"><slot name="cta-icon" /></Fragment></HeroText>
         </div>
       ))}
     </div>
+  ) : flow ? (
+    <>
+      {sRes.scrimOn && <div style={`position:absolute;inset:0;background:${sRes.scrimCss}`}></div>}
+      <HeroGlow glow={glow} />
+      <div class:list={[classes.wrap ?? "hero-wrap", "hero-flow", hasAside && "hero-flow--split", classes.inner]} style={sRes.o.hasPosition ? `align-items:${sRes.o.pos.v}` : undefined}>
+        <HeroText layout="flow" typography={typography} o={sRes.o} kicker={d.kicker} headline={d.headline} subheadline={d.subheadline} cp={Rcta(null, "ctaPrimary")} cs={Rcta(null, "ctaSecondary")} measure={d.heroMeasure} classes={classes} fallbackHrefs={fallbackHrefs} hasIcon={hasIcon}><Fragment slot="cta-icon"><slot name="cta-icon" /></Fragment></HeroText>
+        {hasAside && <slot name="aside" />}
+      </div>
+    </>
   ) : (
     <>
-      {sRes.scrimOn && <div style={`position:absolute;inset:0;background:${sRes.o.scrim}`}></div>}
-      <HeroText o={sRes.o} kicker={d.kicker} headline={d.headline} subheadline={d.subheadline} cp={Rcta(null, "ctaPrimary")} cs={Rcta(null, "ctaSecondary")} measure={d.heroMeasure} classes={classes} rootStyle="z-index:2;" />
+      {sRes.scrimOn && <div style={`position:absolute;inset:0;background:${sRes.scrimCss}`}></div>}
+      <HeroGlow glow={glow} />
+      <HeroText o={sRes.o} kicker={d.kicker} headline={d.headline} subheadline={d.subheadline} cp={Rcta(null, "ctaPrimary")} cs={Rcta(null, "ctaSecondary")} measure={d.heroMeasure} classes={classes} rootStyle="z-index:2;" typography={typography} fallbackHrefs={fallbackHrefs} hasIcon={hasIcon}><Fragment slot="cta-icon"><slot name="cta-icon" /></Fragment></HeroText>
     </>
   )}
 
@@ -138,7 +170,7 @@ const photoStyle = (i: number) => (per[i].o.hasImageOpacity ? `--hero-photo-opac
   .site-hero .hero-layer{position:absolute;inset:0;opacity:0;transition:opacity .8s ease}
   .site-hero .hero-layer.is-active{opacity:var(--hero-photo-opacity,1)}
   .site-hero .hero-texts > .hero-layer.is-active{opacity:1}
-  .site-hero .hero-img{width:100%;height:100%;object-fit:cover;display:block}
+  .site-hero .hero-img{width:100%;height:100%;object-fit:cover;object-position:var(--hero-object-position,center);display:block}
   .site-hero picture.hero-layer{display:block}
   @media (prefers-reduced-motion: reduce){.site-hero .hero-layer{transition:none}}
 </style>

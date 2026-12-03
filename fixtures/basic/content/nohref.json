@@ -1,0 +1,10 @@
+{
+  "hero": {
+    "default": {
+      "headline": "CTA href rules",
+      "ctaPrimary": { "label": "Primary no href" },
+      "ctaSecondary": { "label": "Secondary no href" }
+    },
+    "slides": [ { "image": "sample", "alt": "x", "order": 1 } ]
+  }
+}
