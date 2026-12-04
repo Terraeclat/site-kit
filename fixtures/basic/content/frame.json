@@ -1,0 +1,28 @@
+{
+  "hero": {
+    "timing": {
+      "slideSeconds": 6,
+      "autoplay": true
+    },
+    "default": {
+      "kicker": "Fixture · v1.2",
+      "headline": "Frame fixture\nsecond line",
+      "subheadline": "Sub-headline text.",
+      "ctaPrimary": {
+        "label": "Primary",
+        "href": "/go"
+      },
+      "ctaSecondary": {
+        "label": "Secondary",
+        "href": "#next"
+      }
+    },
+    "slides": [
+      {
+        "image": "sample",
+        "alt": "Framed portrait",
+        "order": 1
+      }
+    ]
+  }
+}

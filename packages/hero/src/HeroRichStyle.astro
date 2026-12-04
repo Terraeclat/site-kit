@@ -1,0 +1,12 @@
+---
+// Internal (v1.2.0): the default CSS of the rich headline, emitted INLINE (`is:inline`) and only where
+// `richHeadline` is on. Deliberately not a bundled <style>: Astro bundles the CSS of every component a
+// page imports, rendered or not, and that would add bytes (and, past Astro's 4 kB inline threshold, a
+// new stylesheet request) to every existing hero. Zero-specificity (:where), so any site rule wins.
+// Variables: --hero-headline-accent (accent colour, falls back to --hero-accent).
+---
+<style is:inline>
+  :where(.site-hero .hero-line){display:block}
+  :where(.site-hero .hero-accent){font-style:normal;color:var(--hero-headline-accent,var(--hero-accent,#c87941))}
+  :where(.site-hero .hero-strong){font-weight:700}
+</style>

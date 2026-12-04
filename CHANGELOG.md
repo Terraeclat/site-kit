@@ -2,6 +2,28 @@
 
 All notable changes, per package. Tags: `<package>-v<version>` (e.g. `hero-v1.1.0`).
 
+## hero-v1.2.0 — 2026-12-04
+
+Task SS-3a3. Backward compatible with 1.1.0 (and 1.0.0): with none of the new props the rendered HTML is identical. Proof, built from `git archive` of each site with the module swapped in `node_modules` (1.0.0 for Noob `v2`, 1.1.0 for the rest): markup outside `<style>` byte-identical on every page (Noob 46, MyTrip `v3` 17, HEKP 187, HPW 2, EA 2, PA 2); Playwright pixel comparison of the home hero (viewport and hero element) at 375/768/1440 on each site, every look (HPW 3, EA 4, PA 3), plus MyTrip's `/about`, `/credits`, `/for-operators` PageHeros: 0 differing pixels in a matching render pair for every capture (Chromium has a few pixels of run-to-run noise on HPW; each capture was taken 3 times per side).
+
+Why: three rebuilt previews fought the module with `!important` over inline layer styles, `display:contents` wrappers and a hidden `<h1>` + `aria-hidden` copy of the headline, because a headline could not contain markup, was always an `<h1>`, and the photo could only be a full-bleed background.
+
+### Added
+- `headlineAs` (`Hero`, `PageHero`): `"h1"` (default) | `"h2"` | `"p"` | `"div"`. Not `h1` = the module renders no `<h1>`; the site must have exactly one elsewhere. Only the first slide's headline is that element.
+- Rich headline: `richHeadline` prop (+ `heroField({ richHeadline: true })` / `pageHeroField({ richHeadline: true })` labels and help text). Mark-up in the plain headline string: newline = `<span class="hero-line">`, `*word*` = `<em class="hero-accent">`, `**word**` = `<strong class="hero-strong">`, `\*` = literal. HTML is never parsed (escaped as text), so no sanitiser is needed. `parseRichHeadline`, `plainHeadline` exported from `@site-kit/hero` (and `@site-kit/hero/richHeadline`).
+- Slot `headline` (`Hero`, `PageHero`): replaces the headline content; wins over the data text and `richHeadline`.
+- `media="frame"` + `frame="circle" | "rounded" | "none"` (`Hero`, `layout="flow"` only): slides inside `.hero-frame > .hero-frame__media` in the content grid, after the copy, before the `aside`. Same LCP, alt, lazy-slide and slideshow rules as the background image (arrows and dots inside the frame, no JS for 1 slide). Slot `frame` for decoration inside the frame. Variables `--hero-frame-size|ratio|radius|ring|ring-color|shadow|bg`, `--hero-headline-accent`; all rules zero-specificity.
+- `sourcesConfig.sizes` (default `"100vw"`, also read by `HeroPreload`) and `HERO_FRAME_SOURCES` (square crops, small widths, matching `sizes`).
+- Fixtures `as-h2|p|div|flow|overrides`, `page-hero-as`, `rich`, `rich-evil`, `rich-plain`, `slot`, `slot-overrides`, `frame`, `frame-three`, `frame-ext`; 94 new assertions (228 total).
+
+### Changed (behaviour)
+- None for existing usage. `media="frame"` with `layout="overlay"` throws a build error naming the fix. An invalid `headlineAs`, `media` or `frame` value throws.
+
+### Notes
+- The CSS for rich headlines and frames is emitted as `is:inline` styles, only where used. A bundled `<style>` would be added to every page that imports `Hero`, and past Astro's 4 kB inline threshold it adds a stylesheet request to every existing home page (seen in the first test build, fixed).
+- The frame's layer rules repeat `Hero.astro`'s scoped layer rules: scoped CSS does not reach elements rendered by a child component.
+- Prototypes (workspace only, not committed to any site): HPW with `media="frame"` + `richHeadline` drops all 7 hero `!important`s, 0 differing pixels in matching render pairs at 375/768/1440 in all three looks; EA with `richHeadline` + `media="frame"` drops the hidden h1, the `aria-hidden` copy and the 3 glass `!important`s, 0 differing pixels in gallery/classic/showcase, and in glass with `.hero-frame__media{overflow:visible}`. `display:contents` on HPW's `.hero-in`/`.hero-copy` stays (the site's `script` line sits between the module's name and tagline).
+
 ## hero-v1.1.0 — 2026-12-03
 
 Task SS-3a2. Backward compatible with 1.0.0: with no new prop the rendered markup is identical (checked on Noob's 47 built pages: markup outside `<style>` byte-identical to 1.0.0; home hero 0 pixels different from Noob's original local hero at 375/768/1440). Goal: MyTrip's home hero and PageHero reproduce pixel-for-pixel (0 differing pixels, same page heights, at 375/768/1440 on home, about, credits).

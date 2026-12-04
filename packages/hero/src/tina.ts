@@ -58,11 +58,19 @@ export interface HeroFieldOptions {
   overlayControls?: boolean;
   /** Add the headline measure (tight/default/wide) field. Default true. */
   measure?: boolean;
+  /** The site renders the headline with `<Hero richHeadline>` (v1.2.0): the headline fields say so and explain the mark-up (new line = new line, *word* = accent, **word** = bold). Default false. */
+  richHeadline?: boolean;
 }
+
+/** Label + help text of a headline textarea (v1.2.0). Plain: unchanged from 1.1.0. */
+const headlineText = (rich: boolean, label: string): TinaFieldLike =>
+  rich
+    ? { label: `${label} (one line per line; *word* = accent colour; **word** = bold)`, description: "Press Enter for a new line. Wrap a word in single asterisks for the accent colour, double for bold. Example: Paul Fara / Kemp *M'Bow*" }
+    : { label };
 
 /** The home hero: { timing, default, slides[] }. Same shape and names as Noob's Hero Builder. */
 export function heroField(opts: HeroFieldOptions = {}): TinaFieldLike {
-  const { name = "hero", label = "Hero", overlayControls = true, measure = true } = opts;
+  const { name = "hero", label = "Hero", overlayControls = true, measure = true, richHeadline = false } = opts;
   const extras = (suffix: string): TinaFieldLike[] => [
     ...(measure ? [{ type: "string", name: "heroMeasure", label: `Headline measure${suffix}`, options: HERO_MEASURE_OPTIONS }] : []),
     ...(overlayControls
@@ -96,7 +104,7 @@ export function heroField(opts: HeroFieldOptions = {}): TinaFieldLike {
         label: "Default text (used when a slide leaves a field blank)",
         fields: [
           { type: "string", name: "kicker", label: "Kicker" },
-          { type: "string", name: "headline", label: "Headline", ui: { component: "textarea" } },
+          { type: "string", name: "headline", ...headlineText(richHeadline, "Headline"), ui: { component: "textarea" } },
           { type: "string", name: "subheadline", label: "Sub-headline", ui: { component: "textarea" } },
           ctaField("ctaPrimary", "Primary CTA"),
           ctaField("ctaSecondary", "Secondary CTA"),
@@ -121,7 +129,7 @@ export function heroField(opts: HeroFieldOptions = {}): TinaFieldLike {
           { type: "number", name: "order", label: "Order" },
           // ── Optional per-slide overrides — leave blank to use the default above ──
           { type: "string", name: "kicker", label: "Kicker (override)" },
-          { type: "string", name: "headline", label: "Headline (override)", ui: { component: "textarea" } },
+          { type: "string", name: "headline", ...headlineText(richHeadline, "Headline (override)"), ui: { component: "textarea" } },
           { type: "string", name: "subheadline", label: "Sub-headline (override)", ui: { component: "textarea" } },
           ctaField("ctaPrimary", "Primary CTA (override)"),
           ctaField("ctaSecondary", "Secondary CTA (override)"),
@@ -142,18 +150,19 @@ export interface PageHeroFieldOptions {
   label?: string;  // default "Page header (hero)"
   overlayControls?: boolean; // default true
   measure?: boolean;         // default true
+  richHeadline?: boolean;    // default false (v1.2.0), see HeroFieldOptions.richHeadline
 }
 
 /** Flat fields for PageHero: title, kicker, lead, image, alt + overlay controls. */
 export function pageHeroField(opts: PageHeroFieldOptions = {}): TinaFieldLike {
-  const { name = "pageHero", label = "Page header (hero)", overlayControls = true, measure = true } = opts;
+  const { name = "pageHero", label = "Page header (hero)", overlayControls = true, measure = true, richHeadline = false } = opts;
   return {
     type: "object",
     name,
     label,
     fields: [
       { type: "string", name: "kicker", label: "Kicker / eyebrow" },
-      { type: "string", name: "title", label: "Title (the page's one H1)", ui: { component: "textarea" } },
+      { type: "string", name: "title", ...(richHeadline ? headlineText(true, "Title") : { label: "Title (the page's one H1)" }), ui: { component: "textarea" } },
       { type: "string", name: "lead", label: "Lead / sub-headline", ui: { component: "textarea" } },
       { type: "string", name: "image", label: "Image (Cloudinary public id, full URL, or /images/… path; blank = plain panel)" },
       { type: "string", name: "alt", label: "Alt text (describe the image)" },

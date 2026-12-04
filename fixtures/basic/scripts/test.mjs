@@ -156,6 +156,118 @@ console.log("page-hero flow (v1.1.0)");
   ok(!/linear-gradient\(red, blue\)/.test(p), "plain: custom scrim not drawn without a photo");
 }
 
+
+// ── v1.2.0 ──────────────────────────────────────────────────────────────────
+const h1s = (m) => count(m, /<h1\b/g);
+const strip = (m) => m.replace(/<script[\s\S]*?<\/script>/g, "");
+console.log("headlineAs (v1.2.0): h2 / p / div, one-h1 rules");
+{
+  for (const tag of ["h2", "p", "div"]) {
+    const { markup } = page(`as-${tag}`);
+    eq(h1s(markup), 1, `as-${tag}: only the page's own <h1> (the module renders none)`);
+    ok(/<h1>The page's own h1<\/h1>/.test(markup), `as-${tag}: that h1 is the page's`);
+    ok(new RegExp(`<${tag}\\b[^>]*>A hero that works<br>with any number of slides</${tag}>`).test(markup), `as-${tag}: headline is a <${tag}> with its <br> line break`);
+    eq(count(markup, /A hero that works/g), 1, `as-${tag}: headline rendered exactly once`);
+  }
+  const f = page("as-flow").markup;
+  eq(h1s(f), 1, "flow + 2 slides: only the page's h1");
+  ok(/<h2 class="hero-headline my-head"/.test(f), "flow: <h2> keeps hook + site classes");
+  const o = page("as-overrides").markup;
+  eq(h1s(o), 1, "per-slide text: only the page's h1");
+  eq(count(o, /<h2\b/g), 1, "per-slide text: exactly ONE <h2> (slide 1); the other slides' headlines stay <div>");
+  eq(count(o, /<div style="font-family:var\(--hero-font-head/g), 2, "per-slide text: slides 2 and 3 headlines are styled <div>s");
+  const p = page("page-hero-as").markup;
+  eq(h1s(p), 1, "PageHero headlineAs=h2: only the page's h1");
+  ok(/<h2 [^>]*>Section title<\/h2>/.test(p), "PageHero title is an <h2>");
+  eq(count(page("one").markup, /<h1\b/g), 1, "default (no headlineAs): still one <h1>");
+}
+
+console.log("richHeadline (v1.2.0): lines, accent word, hostile input stays text");
+{
+  const { markup, html } = page("rich");
+  eq(h1s(markup), 1, "exactly one <h1>");
+  ok(/<h1 class="hero-headline my-head">\s*<span class="hero-line">Paul Fara<\/span>\s*<span class="hero-line">Kemp <em class="hero-accent">M&#39;Bow<\/em>\s*<\/span>\s*<\/h1>/.test(markup), "newline = .hero-line spans, *word* = <em class=hero-accent>");
+  ok(!/<br>/.test(markup.match(/<h1[\s\S]*?<\/h1>/)[0]), "no <br> inside the rich headline");
+  ok(/:where\(\.site-hero \.hero-line\)\{display:block\}/.test(html), "rich headline CSS: .hero-line is a block (zero-specificity, inline, only on pages that use it)");
+  ok(!/hero-line/.test(page("one").html), "no rich-headline CSS on a hero that does not use it");
+  const e = page("rich-evil").markup;
+  ok(!/<script>alert|<b onclick|<img src=x onerror/.test(e), "hostile input: no <script>, <b onclick> or <img onerror> element survives");
+  ok(/&lt;script&gt;alert\(1\)&lt;\/script&gt; &amp; <strong class="hero-strong">bold<\/strong> 5 \* 3 \*lit\* \*unclosed/.test(e), "hostile input: tags escaped as text, **bold** works, '5 * 3', escaped \\* and an unclosed * stay literal");
+  ok(/&lt;b onclick=x&gt;Line <em class="hero-accent">two<\/em>&lt;\/b&gt;/.test(e), "hostile input: second line, accent word still parsed, blank line dropped");
+  eq(count(e, /class="hero-line"/g), 4, "hostile input: 2 lines in Hero + 2 in PageHero");
+  ok(/<p [^>]*>\s*<span class="hero-line">Page <em class="hero-accent">accent<\/em><\/span>\s*<span class="hero-line"><strong class="hero-strong">strong<\/strong> &lt;img src=x onerror=y&gt;<\/span>\s*<\/p>/.test(e), "PageHero richHeadline + headlineAs=p");
+  eq(h1s(e), 1, "hostile page: only the page's own h1");
+  const pl = page("rich-plain").markup;
+  ok(/<h1[^>]*>Paul Fara<br>Kemp \*M&#39;Bow\*<\/h1>/.test(pl), "richHeadline OFF: plain headline unchanged (<br>, literal asterisks)");
+  ok(!/hero-line|hero-accent/.test(pl), "richHeadline OFF: no rich markup");
+}
+
+console.log("headline slot (v1.2.0)");
+{
+  const { markup } = page("slot");
+  ok(!/DATA HEADLINE MUST NOT RENDER|PAGE TITLE MUST NOT RENDER/.test(markup), "slot wins over the data headline / title (and over richHeadline)");
+  ok(/<h1 class="hero-headline my-head">Hanira<br>\s*<span class="given">Halim<\/span>\s*<\/h1>/.test(markup), "slot content inside the module's headline element, with its classes");
+  ok(/<h1 class="hero-headline">Slot <em>title<\/em>\s*<\/h1>/.test(markup), "PageHero headline slot");
+  eq(h1s(page("slot").markup), 2, "two heroes on the fixture page, one h1 each (fixture only; real pages have one)");
+  const o = page("slot-overrides").markup;
+  ok(/<h1\b[^>]*>First <b>slide<\/b> via slot<\/h1>/.test(o), "per-slide text: the slot replaces slide 1's headline");
+  ok(/Second slide headline/.test(o), "per-slide text: slide 2 keeps its own data headline");
+  eq(h1s(o), 1, "per-slide text: still exactly one h1");
+}
+
+console.log("media=\"frame\" (v1.2.0): 1 slide");
+{
+  const { markup, html } = page("frame");
+  const head = html.slice(0, html.indexOf("<body"));
+  eq(h1s(markup), 1, "exactly one <h1>");
+  eq(count(markup, /<script\b(?![^>]*ld\+json)/g), 0, "no <script> (1 slide)");
+  eq(count(markup, /hero-nav|hero-dot|data-hero-slideshow/g), 0, "no arrows, dots or slideshow marker");
+  ok(!/<div class="hero-images"[^>]*style=/.test(markup) && !/position:absolute;inset:0;background:var\(--hero-bg/.test(markup), "no full-bleed background layer with inline styles");
+  ok(!/linear-gradient\(red/.test(markup), "scrim is not drawn in frame mode (no full-bleed photo)");
+  ok(/class="hero-wrap hero-flow hero-flow--split hero-flow--frame"/.test(markup), "frame sits in the split content grid");
+  ok(markup.indexOf('class="hero-copy"') < markup.indexOf('class="hero-frame ') && markup.indexOf('class="hero-frame ') < markup.indexOf('class="panel"'), "order: copy, frame, aside");
+  ok(/<div class="hero-frame hero-frame--circle">\s*<div class="hero-images hero-frame__media">/.test(markup), "frame + media element (circle)");
+  ok(/<i class="my-ring">/.test(markup.match(/<div class="hero-frame[\s\S]*?<aside/)[0]), "`frame` slot content sits inside the frame element");
+  const imgs = heroImgs(markup);
+  eq(imgs.length, 1, "one <img>");
+  ok(/fetchpriority="high"/.test(imgs[0]) && /loading="eager"/.test(imgs[0]), 'slide 1: fetchpriority="high" + loading="eager"');
+  ok(/alt="Framed portrait"/.test(imgs[0]), "alt text kept");
+  ok(/<picture class="hero-layer is-active">\s*<source media="\(max-width: 768px\)"/.test(markup), "slide 1 is a responsive <picture> with a phone source");
+  ok(/sizes="\(max-width: 900px\) 80vw, 480px"/.test(imgs[0]) && /imagesizes="\(max-width: 900px\) 80vw, 480px"/.test(head), "img sizes and the HeroPreload imagesizes match");
+  ok(/h_720/.test(imgs[0]) && /w_360,h_360/.test(head), "square crops (frame sources) in both the img and the preload");
+  ok(/:where\(\.site-hero \.hero-frame\)/.test(html) && /--hero-frame-size/.test(html) && /--hero-frame-ring/.test(html), "frame CSS (size + ring variables) is shipped, zero-specificity");
+  ok(!/hero-frame/.test(page("one").html) && !/hero-frame/.test(page("flow").html), "no frame CSS on heroes that do not use media=frame");
+  ok(/:where\(\.site-hero \.hero-frame__media \.hero-layer\)\{position:absolute;inset:0;opacity:0/.test(html) && /:where\(\.site-hero \.hero-frame__media \.hero-img\)\{width:100%;height:100%;object-fit:cover/.test(html), "frame layer CSS shipped (Hero.astro's scoped layer rules do not reach a child component's elements)");
+}
+console.log("media=\"frame\" (v1.2.0): 3 slides, rounded");
+{
+  const { markup } = page("frame-three");
+  eq(h1s(markup), 1, "exactly one <h1>");
+  ok(/class="hero-frame hero-frame--rounded"/.test(markup), "rounded frame");
+  ok(/<section[^>]*data-hero-slideshow/.test(markup), "slideshow marker on the section");
+  const imgs = heroImgs(markup);
+  eq(imgs.length, 3, "3 image layers");
+  eq(imgs.filter((t) => /fetchpriority="high"/.test(t)).length, 1, 'exactly one <img> has fetchpriority="high"');
+  ok(/fetchpriority="high"/.test(imgs[0]) && /loading="eager"/.test(imgs[0]), "the FIRST is eager + high");
+  for (let i = 1; i < 3; i++) ok(/data-src=/.test(imgs[i]) && !/ src=/.test(imgs[i]) && !/loading=/.test(imgs[i]), `slide ${i + 1} is lazy (data-src only)`);
+  eq(count(markup, /<picture[^>]*class="hero-layer"[^>]*aria-hidden="true"/g), 2, "later layers are aria-hidden");
+  eq(count(markup, /<button[^>]*class="[^"]*hero-dot\b/g), 3, "3 dots");
+  const frameBlock = markup.match(/<div class="hero-frame[\s\S]*<\/section>/)[0];
+  ok(/hero-prev/.test(frameBlock) && /hero-next/.test(frameBlock) && /hero-dots/.test(frameBlock), "arrows and dots are inside the frame");
+  eq(count(markup, /class="hero-nav hero-prev"/g), 1, "arrows rendered once");
+  ok(count(markup, /<script\b(?![^>]*ld\+json)/g) === 1 && /\.hero-images > \.hero-layer/.test(markup), "one slideshow script that targets .hero-images > .hero-layer (the frame media carries that class)");
+  eq(count(markup, /class="hero-copy" style="max-width:800px"/g), 1, "module typography still applies to the copy");
+}
+console.log("media=\"frame\" (v1.2.0): URL images, frame=none, headlineAs=h2");
+{
+  const { markup } = page("frame-ext");
+  eq(h1s(markup), 1, "only the page's own h1");
+  ok(/class="hero-frame hero-frame--none"/.test(markup), "frame=none");
+  const imgs = heroImgs(markup);
+  ok(/src="https:\/\/example\.com\/portrait\.jpg"/.test(imgs[0]) && /fetchpriority="high"/.test(imgs[0]) && /loading="eager"/.test(imgs[0]), "slide 1: URL img, eager + high");
+  ok(/data-src="\/images\/two\.jpg"/.test(imgs[1]) && /aria-hidden="true"/.test(imgs[1]), "slide 2: path kept as data-src, aria-hidden");
+}
+
 // ── 3. unit checks (no build) ───────────────────────────────────────────────
 console.log("heroOverlay / heroImages / cloudinary / tina");
 // Node refuses to strip types under node_modules, so bundle each TS module with esbuild first.
@@ -190,6 +302,22 @@ ok(!src.external && /480w/.test(src.mobileSrcset) && /1920w/.test(src.desktopSrc
 ok(im.heroSources("https://x/y.jpg", url).external && im.heroSources("/p.jpg", url).external, "heroSources: URLs/paths pass through");
 eq(im.heroSlides({ slides: [{ image: "b", order: 2 }, { image: "", order: 0 }, { image: "a", order: 1 }] }).map((s) => s.image).join(), "a,b", "heroSlides: filters empty, sorts by order");
 
+
+const rh = await imp("richHeadline.ts");
+const segs = (str) => JSON.stringify(rh.parseRichHeadline(str));
+eq(segs("a\nb"), '[[{"kind":"text","text":"a"}],[{"kind":"text","text":"b"}]]', "richHeadline: newline = new line");
+eq(segs("Kemp *M'Bow*"), '[[{"kind":"text","text":"Kemp "},{"kind":"accent","text":"M\'Bow"}]]', "richHeadline: *word* = accent");
+eq(segs("a **b** c"), '[[{"kind":"text","text":"a "},{"kind":"strong","text":"b"},{"kind":"text","text":" c"}]]', "richHeadline: **word** = strong");
+eq(rh.plainHeadline("Paul Fara\nKemp *M'Bow*"), "Paul Fara Kemp M'Bow", "plainHeadline strips the mark-up (for <title>, og:title)");
+eq(rh.plainHeadline("5 * 3 * 2"), "5 * 3 * 2", "richHeadline: space-padded asterisks stay literal");
+eq(rh.plainHeadline("a \\*b\\* c"), "a *b* c", "richHeadline: \\* is a literal asterisk");
+eq(rh.plainHeadline("*open"), "*open", "richHeadline: unclosed marker stays literal");
+eq(rh.plainHeadline("** **"), "** **", "richHeadline: empty/space-only emphasis stays literal");
+eq(rh.plainHeadline("<b>x</b> & y"), "<b>x</b> & y", "richHeadline: HTML is just text (Astro escapes it on render)");
+eq(rh.parseRichHeadline("\n  \r\n a \r\n\n").length, 1, "richHeadline: blank lines dropped, CRLF handled, lines trimmed");
+eq(rh.parseRichHeadline(undefined).length + rh.parseRichHeadline(null).length + rh.parseRichHeadline("").length, 0, "richHeadline: empty input = no lines");
+ok(im.HERO_FRAME_SOURCES.desktopRatio[0] === im.HERO_FRAME_SOURCES.desktopRatio[1] && !im.heroSources("a/b", url, im.HERO_FRAME_SOURCES).external && /w_480,h_480,/.test(im.heroSources("a/b", url, im.HERO_FRAME_SOURCES).mobileSrcset) && /w_960,h_960,/.test(im.heroSources("a/b", url, im.HERO_FRAME_SOURCES).desktopSrcset), "HERO_FRAME_SOURCES: square crops on phones and desktop");
+
 const gl = await imp("heroGlow.ts");
 eq(gl.heroGlowStyles(false, gl.HERO_GLOW_DEFAULT).length, 0, "glow: off by default");
 eq(gl.heroGlowStyles(true, gl.HERO_GLOW_DEFAULT).length, 2, "glow: true = two default blobs");
@@ -210,6 +338,14 @@ ok(["kicker", "headline", "subheadline", "ctaPrimary", "ctaSecondary", "textPosi
 ok(["kickerColor", "headlineSize", "subColor", "overlayStyle", "imageOpacity"].every((n) => names(slide).includes(n)), "heroField: v2 overlay fields present");
 eq(slide.ui.itemProps({ order: 3, headline: "H" }).label, "3 · H", "slide itemProps label");
 ok(!names(tina.heroField({ overlayControls: false }).fields.find((f) => f.name === "default") ? tina.heroField({ overlayControls: false }).fields.find((f) => f.name === "default") : { fields: [] }).includes("kickerColor"), "heroField({overlayControls:false}) drops v2 fields");
+// v1.2.0 Tina: richHeadline is opt-in; the plain schema is unchanged.
+const hfd = (f) => f.fields.find((x) => x.name === "default").fields.find((x) => x.name === "headline");
+eq(hfd(tina.heroField()).label, "Headline", "heroField(): headline label unchanged (1.1.0)");
+ok(hfd(tina.heroField()).description === undefined, "heroField(): no description added by default");
+ok(/\*word\* = accent/.test(hfd(tina.heroField({ richHeadline: true })).label) && /Enter for a new line/.test(hfd(tina.heroField({ richHeadline: true })).description), "heroField({ richHeadline: true }): label + help text explain the mark-up");
+ok(/\(override\)/.test(tina.heroField({ richHeadline: true }).fields.find((f) => f.name === "slides").fields.find((x) => x.name === "headline").label), "heroField({ richHeadline: true }): per-slide headline too");
+eq(tina.pageHeroField().fields.find((x) => x.name === "title").label, "Title (the page's one H1)", "pageHeroField(): title label unchanged (1.1.0)");
+ok(/\*word\*/.test(tina.pageHeroField({ richHeadline: true }).fields.find((x) => x.name === "title").label), "pageHeroField({ richHeadline: true }) explains the mark-up");
 ok(names(tina.pageHeroField()).includes("title") && names(tina.pageHeroField()).includes("image"), "pageHeroField: title + image");
 
 console.log(`\n${passes} passed, ${failures} failed`);

@@ -3,5 +3,6 @@
 export * from "./heroOverlay";
 export * from "./heroImages";
 export * from "./heroGlow";
+export * from "./richHeadline";
 export * from "./cloudinary";
 export type * from "./types";

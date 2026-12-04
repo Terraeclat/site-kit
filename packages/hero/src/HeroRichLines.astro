@@ -1,0 +1,12 @@
+---
+// Internal (v1.2.0): the inside of the headline element when `richHeadline` is on. One
+// <span class="hero-line"> per line, <em class="hero-accent"> / <strong class="hero-strong"> for
+// the marked words. Text is escaped by Astro: nothing the editor types can become a tag.
+import { parseRichHeadline } from "./richHeadline";
+interface Props { headline?: string }
+const { headline } = Astro.props;
+const lines = parseRichHeadline(headline);
+---
+{lines.map((line, li) => (
+  <>{li > 0 && " "}<span class="hero-line">{line.map((seg) => seg.kind === "accent" ? <em class="hero-accent">{seg.text}</em> : seg.kind === "strong" ? <strong class="hero-strong">{seg.text}</strong> : seg.text)}</span></>
+))}

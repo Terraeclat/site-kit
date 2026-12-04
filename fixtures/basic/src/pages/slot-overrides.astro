@@ -1,0 +1,11 @@
+---
+import Hero from "@site-kit/hero/Hero.astro";
+import { imageUrl } from "../lib/image";
+import data from "../../content/overrides.json";
+---
+<html lang="en"><head><meta charset="utf-8" /><title>Fixture: headline slot, per-slide text</title></head>
+  <body>
+    <Hero hero={data.hero} imageUrl={imageUrl}>
+      <Fragment slot="headline">First <b>slide</b> via slot</Fragment>
+    </Hero>
+  </body></html>

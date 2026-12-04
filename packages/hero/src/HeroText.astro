@@ -8,7 +8,7 @@
 // typography "site" (v1.1.0): no inline typography; hook classes + the site's own CSS decide.
 import HeroCopy from "./HeroCopy.astro";
 import { heroGroupStyle, heroMeasureVars, type HeroOverlayResolved } from "./heroOverlay";
-import type { HeroClasses, HeroCta, HeroFallbackHrefs, HeroLayout, HeroTypography } from "./types";
+import type { HeroClasses, HeroCta, HeroFallbackHrefs, HeroHeadlineTag, HeroLayout, HeroTypography } from "./types";
 
 interface Props {
   o: HeroOverlayResolved;
@@ -17,8 +17,14 @@ interface Props {
   subheadline?: string;
   cp?: HeroCta | null;
   cs?: HeroCta | null;
-  /** true = <h1> (the one real heading on the page), false = a styled <div>. */
+  /** true = the headline element (`headlineAs`, default <h1>: the page's one real heading), false = a styled <div>. */
   heading?: boolean;
+  /** Element of the headline when `heading` (v1.2.0). Default "h1". */
+  headlineAs?: HeroHeadlineTag;
+  /** Headline text uses the rich mark-up (v1.2.0, see richHeadline.ts). */
+  richHeadline?: boolean;
+  /** The caller forwards a `headline` slot (v1.2.0). */
+  hasHeadlineSlot?: boolean;
   /** "tight" | "default" | "wide" (heroMeasureVars). */
   measure?: string | null;
   classes?: HeroClasses;
@@ -31,7 +37,7 @@ interface Props {
   hasIcon?: boolean;
 }
 const {
-  o, kicker, headline, subheadline, cp, cs, heading = true, measure, classes = {}, rootStyle = "",
+  o, kicker, headline, subheadline, cp, cs, heading = true, headlineAs = "h1", richHeadline = false, hasHeadlineSlot = false, measure, classes = {}, rootStyle = "",
   layout = "overlay", typography = "module", fallbackHrefs = {}, hasIcon = false,
 } = Astro.props;
 const p = o.pos;
@@ -65,7 +71,7 @@ const cpHref = cp?.href || fallbackHrefs.primary || undefined;
 const csHref = cs?.href || fallbackHrefs.secondary || undefined;
 
 const copyProps = {
-  kicker, headline, subheadline, cp, cs, cpHref, csHref, heading, hasIcon,
+  kicker, headline, subheadline, cp, cs, cpHref, csHref, heading, headlineAs, richHeadline, hasHeadlineSlot, hasIcon,
   kickerStyle, headStyle, subStyle, actionsStyle,
   kickerClass: cls(hooks && "hero-kicker", classes.kicker),
   headClass: cls(hooks && "hero-headline", classes.headline),
@@ -82,13 +88,13 @@ const copyStyle = [
 ---
 {flow ? (
   <div class={cls("hero-copy", classes.copy)} style={copyStyle}>
-    <HeroCopy {...copyProps}><Fragment slot="cta-icon"><slot name="cta-icon" /></Fragment></HeroCopy>
+    <HeroCopy {...copyProps}><Fragment slot="cta-icon"><slot name="cta-icon" /></Fragment><Fragment slot="headline"><slot name="headline" /></Fragment></HeroCopy>
   </div>
 ) : (
   <div style={`${rootStyle}position:absolute;inset:0;display:flex;flex-direction:column;justify-content:${p.v};align-items:${p.h}`}>
     <div class={wrapClass} style="width:100%">
       <div style={site ? `${box.replace(/;?padding-top:[^;]*;padding-bottom:[^;]*/, "")}` : box}>
-        <HeroCopy {...copyProps}><Fragment slot="cta-icon"><slot name="cta-icon" /></Fragment></HeroCopy>
+        <HeroCopy {...copyProps}><Fragment slot="cta-icon"><slot name="cta-icon" /></Fragment><Fragment slot="headline"><slot name="headline" /></Fragment></HeroCopy>
       </div>
     </div>
   </div>

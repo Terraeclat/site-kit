@@ -2,7 +2,8 @@
 // Internal: the kicker / headline / sub / CTA elements, with styles and classes already
 // decided by HeroText. Split out so the overlay layout and the in-flow layout (v1.1.0)
 // render exactly the same elements. Not exported.
-import type { HeroCta } from "./types";
+import HeroRichLines from "./HeroRichLines.astro";
+import type { HeroCta, HeroHeadlineTag } from "./types";
 
 interface Props {
   kicker?: string;
@@ -12,8 +13,14 @@ interface Props {
   cs?: HeroCta | null;
   cpHref?: string;
   csHref?: string;
-  /** true = <h1>, false = a styled <div>. */
+  /** true = the headline element (headlineAs, default <h1>), false = a styled <div>. */
   heading?: boolean;
+  /** Element for the headline when `heading` (v1.2.0). Default "h1". */
+  headlineAs?: HeroHeadlineTag;
+  /** Parse the headline text as rich headline mark-up (v1.2.0). */
+  richHeadline?: boolean;
+  /** The caller forwards a `headline` slot; it replaces the headline text (v1.2.0). Only honoured when `heading`. */
+  hasHeadlineSlot?: boolean;
   hasIcon?: boolean;
   kickerStyle?: string;
   headStyle?: string;
@@ -27,22 +34,19 @@ interface Props {
   secondaryClass?: string | string[];
 }
 const {
-  kicker, headline, subheadline, cp, cs, cpHref, csHref, heading = true, hasIcon = false,
+  kicker, headline, subheadline, cp, cs, cpHref, csHref, heading = true, headlineAs = "h1", richHeadline = false, hasHeadlineSlot = false, hasIcon = false,
   kickerStyle, headStyle, subStyle, actionsStyle, kickerClass, headClass, subClass, actionsClass,
   primaryClass, secondaryClass,
 } = Astro.props;
 const lines = String(headline || "").split("\n");
+const Tag = heading ? headlineAs : "div";
+const useSlot = heading && hasHeadlineSlot;
+const rich = !useSlot && richHeadline;
 ---
 {kicker && (<span class={kickerClass} style={kickerStyle}>{kicker}</span>)}
-{heading ? (
-  <h1 class={headClass} style={headStyle}>
-    {lines.map((line, li) => (<>{li > 0 && <br />}{line}</>))}
-  </h1>
-) : (
-  <div class={headClass} style={headStyle}>
-    {lines.map((line, li) => (<>{li > 0 && <br />}{line}</>))}
-  </div>
-)}
+<Tag class={headClass} style={headStyle}>
+  {useSlot ? <slot name="headline" /> : rich ? <HeroRichLines headline={headline} /> : lines.map((line, li) => (<>{li > 0 && <br />}{line}</>))}
+</Tag>
 {subheadline && (<p class={subClass} style={subStyle}>{subheadline}</p>)}
 {(cpHref || csHref) && (
   <div class={actionsClass} style={actionsStyle}>

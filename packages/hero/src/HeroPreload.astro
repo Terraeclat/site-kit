@@ -6,10 +6,11 @@ import type { HeroData, HeroSourcesConfig, ImageUrlFn } from "./types";
 interface Props { hero: HeroData | null | undefined; imageUrl: ImageUrlFn; sourcesConfig?: HeroSourcesConfig }
 const { hero, imageUrl, sourcesConfig } = Astro.props;
 const pre = heroPreload(hero, imageUrl, sourcesConfig);
+const sizes = sourcesConfig?.sizes ?? "100vw";
 ---
 {pre && (
   <>
-    <link rel="preload" as="image" media={pre.mobile.media} imagesrcset={pre.mobile.imagesrcset} imagesizes="100vw" fetchpriority="high" />
-    <link rel="preload" as="image" media={pre.desktop.media} imagesrcset={pre.desktop.imagesrcset} imagesizes="100vw" fetchpriority="high" />
+    <link rel="preload" as="image" media={pre.mobile.media} imagesrcset={pre.mobile.imagesrcset} imagesizes={sizes} fetchpriority="high" />
+    <link rel="preload" as="image" media={pre.desktop.media} imagesrcset={pre.desktop.imagesrcset} imagesizes={sizes} fetchpriority="high" />
   </>
 )}

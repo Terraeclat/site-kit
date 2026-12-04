@@ -12,9 +12,10 @@
 // ratio / widths / srcWidth (crop), objectPosition, scrim (custom), glowFallback, typography="site".
 import HeroText from "./HeroText.astro";
 import HeroGlow from "./HeroGlow.astro";
+import HeroRichStyle from "./HeroRichStyle.astro";
 import { resolveHeroOverlay, heroIsSet } from "./heroOverlay";
 import { PAGE_HERO_GLOW_DEFAULT } from "./heroGlow";
-import type { HeroClasses, HeroGlowBlob, HeroLayout, HeroTypography, ImageUrlFn, PageHeroData } from "./types";
+import type { HeroClasses, HeroGlowBlob, HeroHeadlineTag, HeroLayout, HeroTypography, ImageUrlFn, PageHeroData } from "./types";
 
 interface Props extends PageHeroData {
   /** Required when `image` is a public id; not needed for URLs/paths or no image. */
@@ -39,6 +40,10 @@ interface Props extends PageHeroData {
   scrim?: string;
   /** Decorative blobs drawn only when there is NO image. true = one default blob. */
   glowFallback?: boolean | HeroGlowBlob[];
+  /** Element of the title (v1.2.0): "h1" (default), "h2", "p" or "div". Anything but "h1" renders NO h1: the page's one h1 must live elsewhere. */
+  headlineAs?: HeroHeadlineTag;
+  /** Rich headline mark-up in `title` (v1.2.0): newline = `.hero-line`, `*word*` = accent, `**word**` = strong. The `headline` slot wins over this. */
+  richHeadline?: boolean;
   classes?: HeroClasses;
   class?: string;
 }
@@ -46,8 +51,11 @@ const {
   title, kicker, lead, image = "", alt = "", imageUrl, heroMeasure,
   overlayStyle = "2-stop", defaultPosition, minHeight, layout = "overlay", typography = "module",
   ratio = [16, 9], widths = [768, 1280, 1920], srcWidth = 1920, objectPosition,
-  scrim: customScrim, glowFallback, classes = {}, class: extraClass, ...overlayProps
+  scrim: customScrim, glowFallback, classes = {}, class: extraClass,
+  headlineAs = "h1", richHeadline = false, ...overlayProps
 } = Astro.props;
+if (!["h1", "h2", "p", "div"].includes(headlineAs)) throw new Error(`PageHero: headlineAs must be "h1", "h2", "p" or "div" (got ${JSON.stringify(headlineAs)}).`);
+const hasHeadlineSlot = Astro.slots.has("headline");
 const flow = layout === "flow";
 const site = typography === "site";
 const effMinHeight = minHeight ?? (flow ? undefined : "var(--hero-page-min-height,50vh)");
@@ -81,11 +89,12 @@ const imgStyle = [o.hasImageOpacity ? `opacity:${o.imageOpacity}` : "", objectPo
   {!src && <HeroGlow glow={glowFallback} defaults={PAGE_HERO_GLOW_DEFAULT} />}
   {flow ? (
     <div class:list={[classes.wrap ?? "hero-wrap", "hero-flow", classes.inner]}>
-      <HeroText layout="flow" typography={typography} o={o} kicker={kicker} headline={title} subheadline={lead} measure={heroMeasure} classes={classes} />
+      <HeroText layout="flow" typography={typography} o={o} kicker={kicker} headline={title} subheadline={lead} headlineAs={headlineAs} richHeadline={richHeadline} hasHeadlineSlot={hasHeadlineSlot} measure={heroMeasure} classes={classes}><Fragment slot="headline"><slot name="headline" /></Fragment></HeroText>
     </div>
   ) : (
-    <HeroText o={o} kicker={kicker} headline={title} subheadline={lead} measure={heroMeasure} classes={classes} rootStyle="z-index:2;" typography={typography} />
+    <HeroText o={o} kicker={kicker} headline={title} subheadline={lead} headlineAs={headlineAs} richHeadline={richHeadline} hasHeadlineSlot={hasHeadlineSlot} measure={heroMeasure} classes={classes} rootStyle="z-index:2;" typography={typography}><Fragment slot="headline"><slot name="headline" /></Fragment></HeroText>
   )}
+  {richHeadline && <HeroRichStyle />}
 </section>
 <style>
   .site-hero .hero-img{width:100%;height:100%;object-fit:cover;object-position:var(--hero-page-object-position,var(--hero-object-position,center));display:block}

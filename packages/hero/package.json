@@ -1,7 +1,7 @@
 {
   "name": "@site-kit/hero",
-  "version": "1.1.0",
-  "description": "Hero module for Astro + TinaCMS sites: 1-N slide hero (1 slide = static, no JS), page hero, overlay controls, Tina schema.",
+  "version": "1.2.0",
+  "description": "Hero module for Astro + TinaCMS sites: 1-N slide hero (1 slide = static, no JS), page hero, framed image, rich headline, overlay controls, Tina schema.",
   "license": "MIT",
   "type": "module",
   "keywords": ["astro-component", "astro", "tinacms", "hero"],
@@ -15,6 +15,7 @@
     "./heroOverlay": "./src/heroOverlay.ts",
     "./heroImages": "./src/heroImages.ts",
     "./heroGlow": "./src/heroGlow.ts",
+    "./richHeadline": "./src/richHeadline.ts",
     "./cloudinary": "./src/cloudinary.ts",
     "./tina": "./src/tina.ts",
     "./types": "./src/types.ts",

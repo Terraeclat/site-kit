@@ -52,3 +52,18 @@ export function heroPreload(hero: HeroData | null | undefined, imageUrl: ImageUr
     desktop: { media: HERO_DESKTOP_MEDIA, imagesrcset: s.desktopSrcset },
   };
 }
+
+/**
+ * A ready `sourcesConfig` for `<Hero media="frame">` with a square-ish frame up to ~480px wide (v1.2.0):
+ * square crops (also on phones, so a circle is not a cropped portrait), small widths, and a `sizes`
+ * that matches. Pass the SAME object to `Hero` and `HeroPreload`. Spread it to tweak:
+ * `{ ...HERO_FRAME_SOURCES, desktopRatio: [4, 5], mobileRatio: [4, 5] }`.
+ */
+export const HERO_FRAME_SOURCES: HeroSourcesConfig = {
+  desktopRatio: [960, 960],
+  mobileRatio: [1, 1],
+  desktopWidths: [480, 720, 960],
+  mobileWidths: [360, 480, 720],
+  srcWidth: 720,
+  sizes: "(max-width: 900px) 80vw, 480px",
+};

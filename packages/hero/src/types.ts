@@ -63,6 +63,8 @@ export interface HeroSourcesConfig {
   mobileRatio?: [number, number];
   /** Width (px) used for the plain `src` fallback. Default: the last desktop width. (v1.1.0) */
   srcWidth?: number;
+  /** `sizes` attribute of the slide images (and of the preload from HeroPreload: pass the same config to both). Default "100vw". Set it for a framed image, e.g. "(max-width:900px) 80vw, 480px". (v1.2.0) */
+  sizes?: string;
 }
 
 export interface HeroClasses {
@@ -91,6 +93,15 @@ export type HeroLayout = "overlay" | "flow";
 
 /** "module" (default): the module sets font weight, size, line-height, spacing, CTA case/tracking inline. "site" (v1.1.0): none of that is emitted; the site's own CSS styles the hook classes. Overlay colour/size fields set in the CMS still apply. */
 export type HeroTypography = "module" | "site";
+
+/** Element used for the headline (v1.2.0). Default "h1". Anything but "h1" means the module renders NO h1: the page's one h1 must live elsewhere. */
+export type HeroHeadlineTag = "h1" | "h2" | "p" | "div";
+
+/** Where the slide image goes (v1.2.0). "background" (default): full-bleed behind the text. "frame": inside a frame element in the content grid (needs layout="flow"). */
+export type HeroMedia = "background" | "frame";
+
+/** Shape of the frame when media="frame" (v1.2.0). "none" = no radius, ring or clipping classes: the site styles `.hero-frame` / `.hero-frame__media`. */
+export type HeroFrameShape = "circle" | "rounded" | "none";
 
 /** One decorative blurred circle (v1.1.0). Numbers are px; strings pass through (e.g. "-10%"). */
 export interface HeroGlowBlob {

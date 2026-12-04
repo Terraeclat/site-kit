@@ -1,0 +1,38 @@
+{
+  "hero": {
+    "timing": {
+      "slideSeconds": 6,
+      "autoplay": true
+    },
+    "default": {
+      "kicker": "Fixture · v1.2",
+      "headline": "Framed slideshow",
+      "subheadline": "Sub-headline text.",
+      "ctaPrimary": {
+        "label": "Primary",
+        "href": "/go"
+      },
+      "ctaSecondary": {
+        "label": "Secondary",
+        "href": "#next"
+      }
+    },
+    "slides": [
+      {
+        "image": "sample",
+        "alt": "Frame 1",
+        "order": 1
+      },
+      {
+        "image": "cld-sample",
+        "alt": "Frame 2",
+        "order": 2
+      },
+      {
+        "image": "sample",
+        "alt": "Frame 3",
+        "order": 3
+      }
+    ]
+  }
+}

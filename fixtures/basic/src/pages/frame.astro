@@ -1,0 +1,20 @@
+---
+import Hero from "@site-kit/hero/Hero.astro";
+import HeroPreload from "@site-kit/hero/HeroPreload.astro";
+import { HERO_FRAME_SOURCES } from "@site-kit/hero/heroImages";
+import { imageUrl } from "../lib/image";
+import data from "../../content/frame.json";
+---
+<html lang="en">
+  <head>
+    <meta charset="utf-8" /><title>Fixture: media=frame, 1 slide</title>
+    <HeroPreload hero={data.hero} imageUrl={imageUrl} sourcesConfig={HERO_FRAME_SOURCES} />
+  </head>
+  <body>
+    <Hero hero={data.hero} imageUrl={imageUrl} layout="flow" typography="site" media="frame" frame="circle" sourcesConfig={HERO_FRAME_SOURCES} scrim="linear-gradient(red,blue)" classes={{ headline: "my-head" }}>
+      <i slot="frame" class="my-ring"></i>
+      <aside slot="aside" class="panel">aside</aside>
+    </Hero>
+    <main id="next"><p>Content.</p></main>
+  </body>
+</html>

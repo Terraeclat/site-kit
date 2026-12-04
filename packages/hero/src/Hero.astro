@@ -8,15 +8,20 @@
 // cross-fade autoplay, arrows (hover on desktop, always visible on touch), dots, swipe,
 // prefers-reduced-motion disables autoplay, inactive layers are aria-hidden (+ inert for
 // text), slide 1 is a responsive <picture> with fetchpriority=high, later slides are
-// fetched after window load. One real <h1> (the first slide's headline).
+// fetched after window load. One real <h1> (the first slide's headline; v1.2.0: `headlineAs`
+// picks h1 (default), h2, p or div, and a non-h1 hero renders no h1 at all).
+// v1.2.0 also: rich headline (`richHeadline` mark-up, or the `headline` slot), and media="frame"
+// (the slide image inside a frame in the content grid instead of a full-bleed background).
 // Per-slide text/colour/position/overlay override `hero.default` field by field.
 // Site colours/fonts come ONLY from --hero-* CSS variables (see README).
 import HeroText from "./HeroText.astro";
 import HeroSlideshow from "./HeroSlideshow.astro";
 import HeroGlow from "./HeroGlow.astro";
+import HeroFrame from "./HeroFrame.astro";
+import HeroRichStyle from "./HeroRichStyle.astro";
 import { heroSlides, heroSources } from "./heroImages";
 import { resolveHeroOverlay, heroIsSet, type HeroOverlayInput } from "./heroOverlay";
-import type { HeroClasses, HeroCta, HeroData, HeroFallbackHrefs, HeroGlowBlob, HeroLayout, HeroSources, HeroSourcesConfig, HeroTextFields, HeroTypography, ImageUrlFn } from "./types";
+import type { HeroClasses, HeroCta, HeroData, HeroFallbackHrefs, HeroFrameShape, HeroGlowBlob, HeroHeadlineTag, HeroLayout, HeroMedia, HeroSources, HeroSourcesConfig, HeroTextFields, HeroTypography, ImageUrlFn } from "./types";
 
 interface Props {
   hero: HeroData | null | undefined;
@@ -42,6 +47,14 @@ interface Props {
   objectPosition?: string;
   /** href used when a CTA has a label but no href (v1.1.0). Without one that button is not rendered. */
   fallbackHrefs?: HeroFallbackHrefs;
+  /** Element of the headline (v1.2.0): "h1" (default), "h2", "p" or "div". Anything but "h1" renders NO h1: the page's one h1 must live elsewhere. Only the first slide's headline is this element; other slides' headlines are styled divs. */
+  headlineAs?: HeroHeadlineTag;
+  /** Parse the headline text as rich headline mark-up (v1.2.0): newline = new `.hero-line`, `*word*` = `<em class="hero-accent">`, `**word**` = `<strong class="hero-strong">`. Off by default (a plain headline keeps `<br>` line breaks and literal asterisks). The `headline` slot wins over this. */
+  richHeadline?: boolean;
+  /** "background" (default): the slide image fills the hero behind the text. "frame" (v1.2.0): the slides sit inside a frame element in the content grid (needs layout="flow"), with the same LCP, alt and slideshow rules. */
+  media?: HeroMedia;
+  /** Shape of the frame when media="frame" (v1.2.0): "circle" (default), "rounded", or "none" (no radius/ring/clip: the site styles `.hero-frame`). Size and ring via --hero-frame-* variables. */
+  frame?: HeroFrameShape;
   /** Site classes for the content wrapper and CTAs (defaults use module CSS). */
   classes?: HeroClasses;
   id?: string;
@@ -51,8 +64,15 @@ const {
   hero, imageUrl, sources, sourcesConfig, overlayStyle = "brand",
   minHeight, layout = "overlay", typography = "module", scrim: customScrim, glow, objectPosition,
   fallbackHrefs, classes = {}, id = "hero", class: extraClass,
+  headlineAs = "h1", richHeadline = false, media = "background", frame: frameShape = "circle",
 } = Astro.props;
+if (!["h1", "h2", "p", "div"].includes(headlineAs)) throw new Error(`Hero: headlineAs must be "h1", "h2", "p" or "div" (got ${JSON.stringify(headlineAs)}).`);
+if (!["background", "frame"].includes(media)) throw new Error(`Hero: media must be "background" or "frame" (got ${JSON.stringify(media)}).`);
+if (!["circle", "rounded", "none"].includes(frameShape)) throw new Error(`Hero: frame must be "circle", "rounded" or "none" (got ${JSON.stringify(frameShape)}).`);
+if (media === "frame" && layout !== "flow") throw new Error('Hero: media="frame" needs layout="flow" (the frame is placed in the in-flow content grid; an overlay hero has no grid to place it in).');
+const framed = media === "frame";
 const flow = layout === "flow";
+const hasHeadlineSlot = Astro.slots.has("headline");
 const site = typography === "site";
 const hasAside = flow && Astro.slots.has("aside");
 const hasIcon = Astro.slots.has("cta-icon");
@@ -109,15 +129,17 @@ const srcOf = (image: string) =>
   sources ? sources(image) : heroSources(image, imageUrl, sourcesConfig);
 const [W, H] = sourcesConfig?.desktopRatio ?? [1920, 900];
 const dims = { width: String(W), height: String(H) };
+const sizes = sourcesConfig?.sizes ?? "100vw";
 const imgStyle = objectPosition ? `object-position:${objectPosition}` : undefined;
 const photoStyle = (i: number) => (per[i].o.hasImageOpacity ? `--hero-photo-opacity:${per[i].o.imageOpacity}` : undefined);
+const frameLayers = framed ? slides.map((s, i) => ({ src: srcOf(s.image), alt: s.alt || R(s, "alt") || "", photoStyle: photoStyle(i) })) : [];
 ---
 
 <section class:list={["site-hero", flow && "site-hero--flow", extraClass]} id={id} data-slide={slideSeconds * 1000} data-autoplay={autoplay ? "1" : "0"} data-hero-slideshow={N > 1 ? "" : undefined} style={`${effMinHeight ? `min-height:${effMinHeight};` : ""}position:relative;overflow:hidden`}>
   {/* ── Image layers ── No CSS background image (it would be the LCP and bypass srcset). Slide 1
       is a responsive <picture> (portrait crop on phones) with fetchpriority=high; slides 2+ carry
       data-* URLs and are fetched only after window load. Inactive layers are aria-hidden. */}
-  <div class="hero-images" style="position:absolute;inset:0;background:var(--hero-bg,#111)">
+  {!framed && (<div class="hero-images" style="position:absolute;inset:0;background:var(--hero-bg,#111)">
     {slides.map((s, i) => {
       const src = srcOf(s.image);
       const alt = s.alt || R(s, "alt") || "";
@@ -125,33 +147,34 @@ const photoStyle = (i: number) => (per[i].o.hasImageOpacity ? `--hero-photo-opac
         <img class:list={["hero-layer", "hero-img", { "is-active": i === 0 }]} style={[photoStyle(i), imgStyle].filter(Boolean).join(";") || undefined} src={i === 0 ? src.src : undefined} data-src={i === 0 ? undefined : src.src} alt={alt} {...dims} fetchpriority={i === 0 ? "high" : undefined} decoding="async" aria-hidden={i === 0 ? undefined : "true"} />
       ) : i === 0 ? (
         <picture class="hero-layer is-active" style={photoStyle(i)}>
-          <source media={src.mobileMedia} srcset={src.mobileSrcset} sizes="100vw" />
-          <img class="hero-img" style={imgStyle} src={src.src} srcset={src.desktopSrcset} sizes="100vw" alt={alt} {...dims} fetchpriority="high" loading="eager" decoding="async" />
+          <source media={src.mobileMedia} srcset={src.mobileSrcset} sizes={sizes} />
+          <img class="hero-img" style={imgStyle} src={src.src} srcset={src.desktopSrcset} sizes={sizes} alt={alt} {...dims} fetchpriority="high" loading="eager" decoding="async" />
         </picture>
       ) : (
         <picture class="hero-layer" style={photoStyle(i)} aria-hidden="true">
-          <source media={src.mobileMedia} data-srcset={src.mobileSrcset} sizes="100vw" />
-          <img class="hero-img" style={imgStyle} data-src={src.src} data-srcset={src.desktopSrcset} sizes="100vw" alt={alt} {...dims} decoding="async" />
+          <source media={src.mobileMedia} data-srcset={src.mobileSrcset} sizes={sizes} />
+          <img class="hero-img" style={imgStyle} data-src={src.src} data-srcset={src.desktopSrcset} sizes={sizes} alt={alt} {...dims} decoding="async" />
         </picture>
       );
     })}
-  </div>
+  </div>)}
 
   {hasPerSlide ? (
     <div class="hero-texts" style="position:absolute;inset:0;z-index:2">
       {slides.map((s, i) => (
         <div class:list={["hero-layer", { "is-active": i === 0 }]} aria-hidden={i === 0 ? undefined : "true"} inert={i === 0 ? undefined : true}>
           {per[i].scrimOn && <div style={`position:absolute;inset:0;background:${per[i].scrimCss}`}></div>}
-          <HeroText o={per[i].o} kicker={R(s, "kicker")} headline={R(s, "headline")} subheadline={R(s, "subheadline")} cp={Rcta(s, "ctaPrimary")} cs={Rcta(s, "ctaSecondary")} heading={i === 0} measure={R(s, "heroMeasure")} classes={classes} fallbackHrefs={fallbackHrefs} typography={typography} hasIcon={hasIcon}><Fragment slot="cta-icon"><slot name="cta-icon" /></Fragment></HeroText>
+          <HeroText o={per[i].o} kicker={R(s, "kicker")} headline={R(s, "headline")} subheadline={R(s, "subheadline")} cp={Rcta(s, "ctaPrimary")} cs={Rcta(s, "ctaSecondary")} heading={i === 0} headlineAs={headlineAs} richHeadline={richHeadline} hasHeadlineSlot={i === 0 && hasHeadlineSlot} measure={R(s, "heroMeasure")} classes={classes} fallbackHrefs={fallbackHrefs} typography={typography} hasIcon={hasIcon}><Fragment slot="cta-icon"><slot name="cta-icon" /></Fragment><Fragment slot="headline"><slot name="headline" /></Fragment></HeroText>
         </div>
       ))}
     </div>
   ) : flow ? (
     <>
-      {sRes.scrimOn && <div style={`position:absolute;inset:0;background:${sRes.scrimCss}`}></div>}
+      {!framed && sRes.scrimOn && <div style={`position:absolute;inset:0;background:${sRes.scrimCss}`}></div>}
       <HeroGlow glow={glow} />
-      <div class:list={[classes.wrap ?? "hero-wrap", "hero-flow", hasAside && "hero-flow--split", classes.inner]} style={sRes.o.hasPosition ? `align-items:${sRes.o.pos.v}` : undefined}>
-        <HeroText layout="flow" typography={typography} o={sRes.o} kicker={d.kicker} headline={d.headline} subheadline={d.subheadline} cp={Rcta(null, "ctaPrimary")} cs={Rcta(null, "ctaSecondary")} measure={d.heroMeasure} classes={classes} fallbackHrefs={fallbackHrefs} hasIcon={hasIcon}><Fragment slot="cta-icon"><slot name="cta-icon" /></Fragment></HeroText>
+      <div class:list={[classes.wrap ?? "hero-wrap", "hero-flow", (hasAside || framed) && "hero-flow--split", framed && "hero-flow--frame", classes.inner]} style={sRes.o.hasPosition ? `align-items:${sRes.o.pos.v}` : undefined}>
+        <HeroText layout="flow" typography={typography} o={sRes.o} kicker={d.kicker} headline={d.headline} subheadline={d.subheadline} cp={Rcta(null, "ctaPrimary")} cs={Rcta(null, "ctaSecondary")} headlineAs={headlineAs} richHeadline={richHeadline} hasHeadlineSlot={hasHeadlineSlot} measure={d.heroMeasure} classes={classes} fallbackHrefs={fallbackHrefs} hasIcon={hasIcon}><Fragment slot="cta-icon"><slot name="cta-icon" /></Fragment><Fragment slot="headline"><slot name="headline" /></Fragment></HeroText>
+        {framed && <HeroFrame layers={frameLayers} shape={frameShape} imgStyle={imgStyle} dims={dims} sizes={sizes}><Fragment slot="frame"><slot name="frame" /></Fragment></HeroFrame>}
         {hasAside && <slot name="aside" />}
       </div>
     </>
@@ -159,11 +182,12 @@ const photoStyle = (i: number) => (per[i].o.hasImageOpacity ? `--hero-photo-opac
     <>
       {sRes.scrimOn && <div style={`position:absolute;inset:0;background:${sRes.scrimCss}`}></div>}
       <HeroGlow glow={glow} />
-      <HeroText o={sRes.o} kicker={d.kicker} headline={d.headline} subheadline={d.subheadline} cp={Rcta(null, "ctaPrimary")} cs={Rcta(null, "ctaSecondary")} measure={d.heroMeasure} classes={classes} rootStyle="z-index:2;" typography={typography} fallbackHrefs={fallbackHrefs} hasIcon={hasIcon}><Fragment slot="cta-icon"><slot name="cta-icon" /></Fragment></HeroText>
+      <HeroText o={sRes.o} kicker={d.kicker} headline={d.headline} subheadline={d.subheadline} cp={Rcta(null, "ctaPrimary")} cs={Rcta(null, "ctaSecondary")} headlineAs={headlineAs} richHeadline={richHeadline} hasHeadlineSlot={hasHeadlineSlot} measure={d.heroMeasure} classes={classes} rootStyle="z-index:2;" typography={typography} fallbackHrefs={fallbackHrefs} hasIcon={hasIcon}><Fragment slot="cta-icon"><slot name="cta-icon" /></Fragment><Fragment slot="headline"><slot name="headline" /></Fragment></HeroText>
     </>
   )}
 
-  {N > 1 && <HeroSlideshow count={N} />}
+  {N > 1 && !framed && <HeroSlideshow count={N} />}
+  {richHeadline && <HeroRichStyle />}
 </section>
 
 <style>
