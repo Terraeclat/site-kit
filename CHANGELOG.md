@@ -2,6 +2,10 @@
 
 All notable changes, per package. Tags: `<package>-v<version>` (e.g. `hero-v1.1.0`).
 
+## photo-v0.3.0 — 2026-12-09
+
+Task MW T12b (install of T12). New package `packages/photo` (`@site-kit/photo` 0.3.0, Photo Studio), copied unchanged from the 4 Dec draft `26PTU/MW-MOBA-Web/outputs/scripts/2026-12-04_MW_draft_t12-photo-studio/`. Package tests 28 passed (rebuilt `src/admin/ui.js` byte-identical); hero fixture suite still 228 passed. Root `package-lock.json` gains `@netlify/blobs`. Not tagged or pushed yet: `bash scripts/release.sh photo` creates `photo-v0.3.0`. See `packages/photo/README.md` and `packages/photo/CHANGELOG.md`.
+
 ## hero-v1.2.1 — 2026-12-09
 
 Task MW T25 (MOBA final check, axe critical). Patch release; no prop or API change.

@@ -1,0 +1,58 @@
+{
+  "name": "@site-kit/photo",
+  "version": "0.3.0",
+  "description": "Photo Studio for Stephen's sites: website photos (never cropped), stories built from library photos with team review, photo requests, online sources and a Claude queue; live admin on every site plus an offline twin.",
+  "license": "MIT",
+  "type": "module",
+  "keywords": [
+    "astro-component",
+    "astro",
+    "cloudinary",
+    "photo",
+    "netlify"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Terraeclat/site-kit.git",
+    "directory": "packages/photo"
+  },
+  "files": [
+    "src",
+    "bin",
+    "scripts",
+    "README.md",
+    "LICENSE"
+  ],
+  "bin": {
+    "site-kit-photo": "./bin/site-kit-photo.js"
+  },
+  "exports": {
+    ".": "./src/index.js",
+    "./CloudImage.astro": "./src/CloudImage.astro",
+    "./slots": "./src/slots.js",
+    "./url": "./src/url.js",
+    "./types": "./src/types.d.ts",
+    "./netlify": "./src/server/netlify.js",
+    "./server": "./src/server/handler.js",
+    "./package.json": "./package.json"
+  },
+  "types": "./src/types.d.ts",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build:ui": "node scripts/build-ui.js",
+    "test": "node scripts/build-ui.js && node --test test/*.test.js"
+  },
+  "peerDependencies": {
+    "astro": ">=5"
+  },
+  "peerDependenciesMeta": {
+    "astro": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.12"
+  }
+}

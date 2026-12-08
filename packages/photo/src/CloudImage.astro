@@ -1,0 +1,37 @@
+---
+// <CloudImage slots={slots} slot="moba/slots/product-mortadella-main" cloud="my-cloud" />
+// Renders a slot photo fitted inside its ratio box and padded with white: never cropped.
+// The URL never changes: assigning a new photo in /admin/photos updates the live site without a deploy.
+import type { SlotsFile } from "./types";
+import { getSlot } from "./slots.js";
+import { photoSrcset, photoUrl, heightFor } from "./url.js";
+
+interface Props {
+  slots: SlotsFile;
+  slot: string;
+  cloud: string;
+  alt?: string;
+  widths?: number[];
+  sizes?: string;
+  loading?: "lazy" | "eager";
+  background?: string;
+  class?: string;
+}
+const { slots, slot, cloud, alt, widths = [400, 800, 1200], sizes = "100vw", loading = "lazy", background = "white", class: cls } = Astro.props;
+const s = getSlot(slots, slot);
+const w = widths[widths.length - 1];
+const h = heightFor(w, s.ratio);
+const opts = { ratio: s.ratio, background };
+---
+<img
+  src={photoUrl(cloud, s.id, { ...opts, w })}
+  srcset={photoSrcset(cloud, s.id, widths, opts)}
+  sizes={sizes}
+  width={w}
+  height={h}
+  alt={alt ?? s.label}
+  loading={loading}
+  decoding="async"
+  class={cls}
+  data-slot={s.id}
+/>
