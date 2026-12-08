@@ -8,9 +8,9 @@ const { count } = Astro.props;
 ---
 <button class="hero-nav hero-prev" type="button" aria-label="Previous slide">&#8249;</button>
 <button class="hero-nav hero-next" type="button" aria-label="Next slide">&#8250;</button>
-<div class="hero-dots" role="tablist" aria-label="Choose slide">
+<div class="hero-dots" role="group" aria-label="Choose slide">
   {Array.from({ length: count }, (_, i) => (
-    <button class:list={["hero-dot", { "is-active": i === 0 }]} type="button" aria-label={`Slide ${i + 1}`}></button>
+    <button class:list={["hero-dot", { "is-active": i === 0 }]} type="button" aria-label={`Slide ${i + 1} of ${count}`} aria-current={i === 0 ? "true" : undefined}></button>
   ))}
 </div>
 <style is:global>
@@ -19,9 +19,12 @@ const { count } = Astro.props;
   .site-hero .hero-nav:hover{background:rgba(var(--hero-scrim-rgb,16,18,24),.65)}
   .site-hero .hero-prev{left:18px}
   .site-hero .hero-next{right:18px}
-  .site-hero .hero-dots{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);display:flex;gap:9px;z-index:6}
-  .site-hero .hero-dot{width:9px;height:9px;padding:0;border-radius:50%;border:none;background:rgba(255,255,255,.45);cursor:pointer;transition:background .2s,transform .2s}
-  .site-hero .hero-dot.is-active{background:var(--hero-accent,#c87941);transform:scale(1.25)}
+  .site-hero .hero-dots{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:2px;z-index:6}
+  /* 24x24 hit area (WCAG 2.5.8) around the same 9px dot */
+  .site-hero .hero-dot{width:24px;height:24px;padding:0;border:none;border-radius:50%;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .site-hero .hero-dot::after{content:"";width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.45);transition:background .2s,transform .2s}
+  .site-hero .hero-dot.is-active::after{background:var(--hero-accent,#c87941);transform:scale(1.25)}
+  .site-hero .hero-dot:focus-visible{outline:2px solid #fff;outline-offset:1px}
   @media (hover:none){.site-hero .hero-nav{opacity:.9}}
   @media (max-width:640px){.site-hero .hero-nav{width:42px;height:42px;font-size:22px}.site-hero .hero-prev{left:8px}.site-hero .hero-next{right:8px}}
 </style>
@@ -59,7 +62,10 @@ const { count } = Astro.props;
       i = (k + n) % n;
       imgs.forEach((el, x) => setActive(el, x === i));
       texts.forEach((el, x) => setActive(el, x === i));
-      dots.forEach((el, x) => el.classList.toggle("is-active", x === i));
+      dots.forEach((el, x) => {
+        el.classList.toggle("is-active", x === i);
+        if (x === i) el.setAttribute("aria-current", "true"); else el.removeAttribute("aria-current");
+      });
     };
     const next = () => show(i + 1);
     const prev = () => show(i - 1);

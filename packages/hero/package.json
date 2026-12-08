@@ -1,6 +1,6 @@
 {
   "name": "@site-kit/hero",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Hero module for Astro + TinaCMS sites: 1-N slide hero (1 slide = static, no JS), page hero, framed image, rich headline, overlay controls, Tina schema.",
   "license": "MIT",
   "type": "module",

@@ -2,6 +2,16 @@
 
 All notable changes, per package. Tags: `<package>-v<version>` (e.g. `hero-v1.1.0`).
 
+## hero-v1.2.1 — 2026-12-09
+
+Task MW T25 (MOBA final check, axe critical). Patch release; no prop or API change.
+
+### Fixed
+- Slide dots: the wrapper was `role="tablist"` with plain buttons (axe critical `aria-required-children`). Now `role="group"` (label "Choose slide"); the active dot carries `aria-current="true"`, kept in sync by the slideshow script; dot labels read "Slide N of M".
+- Dot hit area 24x24 px (WCAG 2.5.8) around the same 9 px visible dot (drawn by `::after`); visible focus ring on keyboard focus. Dots sit 8 px lower and closer together so the row looks as before.
+
+Tested: fixture suite 228 passed; axe (wcag2a/aa, wcag22aa, best-practice) on `/two/` and `/frame/` at 390 and 1280 px: no dot or ARIA violations (the fixture's own placeholder text colour still flags `color-contrast`, as on pages without dots); clicking dot 2 moves `aria-current`; no sideways scroll, 0 page errors.
+
 ## hero-v1.2.0 — 2026-12-04
 
 Task SS-3a3. Backward compatible with 1.1.0 (and 1.0.0): with none of the new props the rendered HTML is identical. Proof, built from `git archive` of each site with the module swapped in `node_modules` (1.0.0 for Noob `v2`, 1.1.0 for the rest): markup outside `<style>` byte-identical on every page (Noob 46, MyTrip `v3` 17, HEKP 187, HPW 2, EA 2, PA 2); Playwright pixel comparison of the home hero (viewport and hero element) at 375/768/1440 on each site, every look (HPW 3, EA 4, PA 3), plus MyTrip's `/about`, `/credits`, `/for-operators` PageHeros: 0 differing pixels in a matching render pair for every capture (Chromium has a few pixels of run-to-run noise on HPW; each capture was taken 3 times per side).
