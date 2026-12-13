@@ -51,6 +51,29 @@ npx site-kit-photo job-done <id> "Drafted 4 stories from new reviews"
    - optional: `PHOTO_OWNER_NAME`, `GOOGLE_API_KEY` (Drive folders), `PEXELS_API_KEY` (stock search), `PHOTO_IG_TOKEN` (Instagram)
 5. Website pages use `<CloudImage slots={slots} slot="…" cloud="…" />` or `photoUrl()`.
 
+## Library index (V3, unreleased on branch `pt-studio`)
+
+The tagged library that the picker (V4) will use. Galleries stay where the business keeps them: they are read, never copied, written, moved or deleted.
+
+```
+photos/studio.json            non-secret settings from the photo-sourcer settings page (site, cloudName, galleryDirs as project labels, catalogFile, taxonomyFile, tagger)
+photos/index/taxonomy.json    one vocabulary per site: product codes + synonyms (e.g. Russian/Indonesian names), settings, shots
+photos/index/assets.json      id = sha1 of the bytes; paths, size, width/height, duplicates; vanished files stay, marked missing
+photos/index/tags.json        one Tags record per asset (product codes, setting, people + consent, shot, quality, stock, notes)
+photos/index/untagged.jsonl   the queue: at most 60 assets per batch, with the fields still open and what the catalogue already says
+photos/index/tags-<date>.jsonl  what a Claude session (or a person) wrote; merged by tags-merge
+```
+
+```
+site-kit-photo taxonomy init --from-content ../moba-preview/content/products --workspace moba
+site-kit-photo index --galleries "D:/.../photos/galleries"     # or galleryDirs in studio.json + --projects-root <root>
+#   a Claude chat opens untagged.jsonl, looks at each file, writes photos/index/tags-<date>.jsonl
+site-kit-photo tags-merge                                     # validates against the taxonomy; rejects are listed and saved, not dropped
+site-kit-photo dev --galleries "<dir>"                        # GET /api/photos/gallery (list, ?q= ?untagged=1 ?product=), /gallery/file/<sha1>, POST /gallery/pick {id}
+```
+
+Rules: product is a taxonomy code or `unknown` (never a guessed name); a person's edit beats Claude's, which beats the catalogue; people with consent other than `yes` are blocked for social; `index` refuses an index folder inside a gallery. Thumbnails are not generated (no image dependency): the queue gives the file path for the Claude session to open.
+
 ## Commands
 
 ```

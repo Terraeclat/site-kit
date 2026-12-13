@@ -3,7 +3,8 @@
 // slot IDs) and the CLI (`site-kit-photo check`).
 import { parseRatio } from "./url.js";
 
-const ID_RE = /^[a-z0-9-]+\/slots\/[a-z0-9][a-z0-9/_-]*$/;
+// <site>/slots/<name>, or <site>/<v2>/slots/<name> when two versions of a site need different photos in one slot (T19 D-T19-3).
+const ID_RE = /^[a-z0-9-]+\/(?:v\d+\/)?slots\/[a-z0-9][a-z0-9/_-]*$/;
 export const SITE_RE = /^[a-z0-9-]+$/;
 
 /** @param {unknown} data @returns {{index:number,id?:string,problem:string}[]} */
@@ -19,7 +20,7 @@ export function checkSlots(data) {
     const id = s?.id;
     if (typeof id !== "string" || !ID_RE.test(id)) out.push({ index: i, id, problem: "id must look like <site>/slots/<name>" });
     else {
-      if (f.site && !id.startsWith(`${f.site}/slots/`)) out.push({ index: i, id, problem: `id must start with "${f.site}/slots/"` });
+      if (f.site && !(id.startsWith(`${f.site}/slots/`) || new RegExp(`^${f.site}/v\\d+/slots/`).test(id))) out.push({ index: i, id, problem: `id must start with "${f.site}/slots/"` });
       if (seen.has(id)) out.push({ index: i, id, problem: "duplicate id" });
       seen.add(id);
     }

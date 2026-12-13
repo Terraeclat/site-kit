@@ -12,6 +12,7 @@ import { groupDupes } from "./dupes.js";
 import { runImport, configuredImporters } from "./importers/index.js";
 import { createStudio, can, ROLES } from "./studio.js";
 import { memoryDocs } from "./docs.js";
+import { slugify } from "./util.js";
 
 const MAX_BODY = 64 * 1024;
 const REVIEW_COOKIE = "photo_review";
@@ -35,6 +36,7 @@ const HTML_HEADERS = {
  *   readFile?: (p:string)=>Promise<Uint8Array>,
  *   fetch?: typeof fetch,
  *   resolveUser?: (req: Request) => Promise<any>,
+ *   gallery?: { list(o?: any): Promise<any>, filePath(id: string): Promise<string|null> },  // read-only library source (offline `--galleries`)
  * }} ctx
  */
 export function createHandler(ctx) {
@@ -191,6 +193,29 @@ export function createHandler(ctx) {
         const rep = await runImport(store, { env, fetch: ctx.fetch, only: b.source || undefined, extra, ...(ctx.importLimits || {}) });
         if (ctx.afterWrite) ctx.afterWrite().catch(() => {});
         return json({ ok: true, report: rep });
+      }
+      if (route === "/gallery" && method === "GET" && ctx.gallery) {
+        const d = need("library"); if (d) return d;
+        return json(await ctx.gallery.list({ q: url.searchParams.get("q") || undefined, gallery: url.searchParams.get("gallery") || undefined, product: url.searchParams.get("product") || undefined, untagged: url.searchParams.get("untagged") === "1", cursor: url.searchParams.get("cursor") || undefined }));
+      }
+      if (route.startsWith("/gallery/file/") && method === "GET" && ctx.gallery && ctx.readFile) {
+        const d = need("library"); if (d) return d;
+        const fp = await ctx.gallery.filePath(decodeURIComponent(route.slice("/gallery/file/".length)));
+        if (!fp) return json({ error: "no file" }, 404);
+        return fileResponse(await ctx.readFile(fp), fp);
+      }
+      if (route === "/gallery/pick" && method === "POST" && ctx.gallery && ctx.readFile) {
+        // D-T19-4 (4): a gallery photo is copied into the library only when it is picked. The gallery itself is never written.
+        const d = need("upload"); if (d) return d;
+        const b = await readJson(req);
+        const fp = await ctx.gallery.filePath(String(b.id || ""));
+        if (!fp) return json({ error: "no such gallery photo" }, 404);
+        const bytes = await ctx.readFile(fp);
+        const base = slugify(fp.split(/[\\/]/).pop()?.replace(/\.[^.]+$/, "") || "photo", 40);
+        const id = `${slots.site}/library/gallery-${base}-${String(b.id).slice(0, 8)}`;
+        const it = await store.putItem({ id, bytes, filename: fp, tags: ["source:gallery", "status:new"], ctx: { source: "gallery", gallery_sha1: String(b.id) } });
+        if (ctx.afterWrite) ctx.afterWrite().catch(() => {});
+        return json({ ok: true, item: it });
       }
       if (route.startsWith("/file/") && method === "GET" && typeof store.filePath === "function" && ctx.readFile) {
         const id = decodeURIComponent(route.slice("/file/".length));

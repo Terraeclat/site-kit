@@ -30,6 +30,7 @@
     ".": "./src/index.js",
     "./CloudImage.astro": "./src/CloudImage.astro",
     "./slots": "./src/slots.js",
+    "./library": "./src/library/index.js",
     "./url": "./src/url.js",
     "./types": "./src/types.d.ts",
     "./netlify": "./src/server/netlify.js",
