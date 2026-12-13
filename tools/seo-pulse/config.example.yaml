@@ -1,0 +1,37 @@
+# Copy to config.yaml (same folder) or ~/.seo_pulse/config.yaml and edit.
+# Never put secrets in this file: only paths and environment-variable NAMES.
+
+credentials:
+  # Service account key JSON (Google Cloud). Keep OUTSIDE Google-Drive-synced folders.
+  gsc_service_account_json: "~/.seo_pulse/service_account.json"
+  # Name of the environment variable that holds the Bing Webmaster API key.
+  bing_api_key_env: "BING_WEBMASTER_API_KEY"
+  # Optional. PageSpeed works without a key at low volume.
+  pagespeed_api_key_env: "PAGESPEED_API_KEY"
+
+output_dir: "~/seo_pulse_output"
+
+defaults:
+  min_impressions: 20          # opportunity threshold (queries and pages), per period
+  opp_position_min: 4
+  opp_position_max: 15
+  ctr_underperform_ratio: 0.6  # page CTR below 60% of benchmark => flagged
+  crawl_max_urls: 500
+  crawl_delay_seconds: 0.5
+  top_n: 25
+  rotation_themes:             # weekly theme = ISO week number mod list length
+    - "Query opportunities"
+    - "Money-page improvements"
+    - "Technical health"
+    - "Internal linking"
+
+sites:
+  - name: example.com
+    gsc_property: "sc-domain:example.com"
+    bing_site_url: "https://example.com/"
+    sitemap: "https://example.com/sitemap-index.xml"
+    ga4_property_id: ""          # optional, numeric ID e.g. "123456789" (NOT G-XXXX)
+    ga4_lead_event: "generate_lead"
+    brand_terms: ["example site", "example", "example-site"]
+    key_pages:
+      - "https://example.com/"
