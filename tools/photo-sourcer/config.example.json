@@ -1,5 +1,5 @@
 {
-  "schema_version": "2.06",
+  "schema_version": "2.07",
   "site": "example",
   "version": "v1",
   "branch": "main",
@@ -34,5 +34,15 @@
     "catalog_file": "catalog.json"
   },
   "extra_libraries": [],
-  "contact_sheet": "<projects-root>\\26PTU\\XX-Project\\photos\\runs\\example-v1\\photo-sheet-example.html"
+  "contact_sheet": "<projects-root>\\26PTU\\XX-Project\\photos\\runs\\example-v1\\photo-sheet-example.html",
+  "studio": {
+    "enabled": false,
+    "slots_file": "photos/slots.json",
+    "state_file": "photos/state.json",
+    "gallery_dirs": [],
+    "catalog_file": "catalog.json",
+    "taxonomy_file": "",
+    "tagger": "chat",
+    "version_prefix": ""
+  }
 }

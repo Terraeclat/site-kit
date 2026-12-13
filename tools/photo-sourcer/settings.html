@@ -133,6 +133,7 @@
     <a href="#providers"><span class="dot"></span>Photo providers</a>
     <a href="#pages"><span class="dot"></span>Page paths</a>
     <a href="#rescan"><span class="dot"></span>Rescan</a>
+    <a href="#studio"><span class="dot"></span>Studio</a>
     <a href="#offpeak"><span class="dot"></span>Off-peak guard</a>
   </nav>
 
@@ -319,6 +320,26 @@
       </div>
     </section>
 
+    <section class="card" id="studio" data-cat="optional">
+      <div class="chead" onclick="toggleCard(event,'studio')"><span class="caret">&#9662;</span><h2>Studio (Photo Studio link)</h2><span class="cat optional">Optional</span><span class="spacer"></span><span class="chip st" id="st-studio"></span><span class="chip ed" id="ed-studio">edited</span></div>
+      <div class="cbody">
+        <p class="desc">Optional (config schema 2.07). When enabled, the settings also produce <code>photos/studio.json</code>: a small, secret-free file for the site repo that tells Photo Studio (<code>site-kit-photo</code>) the site slug, Cloudinary cloud name and where the offline photo library lives. Keys stay in env files, never here. Old configs without this block stay valid (disabled).</p>
+        <label class="chk"><input type="checkbox" id="f_studio_en"> Enabled (emit studio.json)</label>
+        <div class="grid2" style="margin-top:8px">
+          <div class="field"><label for="f_studio_slots">Slots file (repo-relative)</label><input type="text" id="f_studio_slots" placeholder="photos/slots.json"></div>
+          <div class="field"><label for="f_studio_state">State file (repo-relative)</label><input type="text" id="f_studio_state" placeholder="photos/state.json"></div>
+          <div class="field"><label for="f_studio_catalog">Catalogue file</label><input type="text" id="f_studio_catalog" placeholder="catalog.json"></div>
+          <div class="field"><label for="f_studio_tax">Taxonomy file (optional)</label><input type="text" id="f_studio_tax" placeholder="photos/index/taxonomy.json"></div>
+          <div class="field"><label for="f_studio_tagger">Tagger</label><select id="f_studio_tagger"><option value="chat">chat (a Claude session, no API key)</option><option value="api">api (needs an API key, held)</option></select></div>
+          <div class="field"><label for="f_studio_vp">Version prefix (optional)</label><input type="text" id="f_studio_vp" placeholder="v2"><p class="hint">Only when two site versions need different photos in the same slot.</p></div>
+        </div>
+        <div class="field"><label for="f_studio_gal">Library folders (one per line)</label><textarea id="f_studio_gal" rows="2" placeholder="empty = the project photos/galleries folder + extra libraries"></textarea><p class="hint">Read-only for Studio (never copied or changed). Stored in studio.json as project-relative labels, never drive letters.</p></div>
+        <div class="inline" style="margin-top:8px"><button class="small" type="button" onclick="copyStudioJson()">Copy studio.json</button><button class="small" type="button" onclick="downloadStudioJson()">Download studio.json</button></div>
+        <pre class="cmd" id="studioOut" style="margin-top:8px;white-space:pre-wrap">-</pre>
+        <p class="hint">Save also writes <code>studio-&lt;name&gt;.json</code> next to the config when enabled; copy it into the site repo as <code>photos/studio.json</code>.</p>
+      </div>
+    </section>
+
     <section class="card" id="offpeak" data-cat="optional">
       <div class="chead" onclick="toggleCard(event,'offpeak')"><span class="caret">▾</span><h2>Off-peak guard</h2><span class="cat optional">Optional</span><span class="spacer"></span><span class="chip st" id="st-offpeak"></span><span class="chip ed" id="ed-offpeak">edited</span></div>
       <div class="cbody">
@@ -367,7 +388,7 @@ function isRunsLayout(ws){return /[\\/]photos[\\/]runs[\\/][^\\/]+$/.test(trimSl
 
 function sheetName(sv){return "photo-sheet-"+(((sv||"sheet")+"").trim())+".html";}
 const NOOB_DEFAULTS={
-  schema_version:"2.06", site:"noob", site_url:"https://noobdistrict.com",
+  schema_version:"2.07", site:"noob", site_url:"https://noobdistrict.com",
   version:"v1", branch:"main", extends:"", extra_libraries:[], storage_key:"wps:5a1d94751049", scan_skip_dirs:[],
   workspace_dir:runDir("NW-Noob-Web","noob-v1"),
   repo_path:REPO_BASE+SEP+"noob-district-site",
@@ -390,7 +411,7 @@ const NOOB_DEFAULTS={
 };
 
 const MYTRIP_DEFAULTS={
-  schema_version:"2.06", site:"MyTrip", site_url:"https://mytrip.global",
+  schema_version:"2.07", site:"MyTrip", site_url:"https://mytrip.global",
   version:"v1", branch:"main", extends:"", extra_libraries:[],
   workspace_dir:runDir("MT-MyTrip","mytrip-v1"),
   repo_path:REPO_BASE+SEP+"mytaxi-site",
@@ -463,7 +484,7 @@ const HEKP_V1_DEFAULTS=extendP(NOOB_DEFAULTS,{
 });
 const PT_DEFAULT_PROFILES={"noob-v1":NOOB_DEFAULTS,"noob-v2":NOOB_V2_DEFAULTS,"mytrip-v3":MYTRIP_V3_DEFAULTS,"moba-v2":MOBA_V2_DEFAULTS,"hekp-v1":HEKP_V1_DEFAULTS};
 // extends: fields left empty in a child profile are filled from its base profile (typed once).
-function resolveExtends(c){if(!c||!c.extends||!STORE||!STORE.profiles[c.extends]||c.extends===STORE.active)return c;var b=STORE.profiles[c.extends];var o=structuredClone(c);var OWN={storage_key:1,workspace_dir:1,contact_sheet:1,version:1,branch:1,repo_branch:1,extends:1,site:1};Object.keys(b).forEach(function(k){if(OWN[k])return;var v=o[k];var empty=(v===undefined||v===null||v===""||(Array.isArray(v)&&!v.length));if(empty)o[k]=structuredClone(b[k]);});return o;}
+function resolveExtends(c){if(!c||!c.extends||!STORE||!STORE.profiles[c.extends]||c.extends===STORE.active)return c;var b=STORE.profiles[c.extends];var o=structuredClone(c);var OWN={storage_key:1,workspace_dir:1,contact_sheet:1,version:1,branch:1,repo_branch:1,extends:1,site:1};Object.keys(b).forEach(function(k){if(OWN[k])return;var v=o[k];var empty=(v===undefined||v===null||v===""||(Array.isArray(v)&&!v.length));if(k==="studio")empty=(!v||JSON.stringify(studioBlock({studio:v}))===JSON.stringify(studioBlock({})));if(empty)o[k]=structuredClone(b[k]);});return o;}
 
 const SECTIONS=[
  {id:'workspace',keys:['workspace_dir','contact_sheet','catalogue','version','extends','extra_libraries'],req:['workspace_dir']},
@@ -477,6 +498,7 @@ const SECTIONS=[
  {id:'providers',keys:['providers_enabled'],req:[]},
  {id:'pages',keys:['page_paths'],req:[]},
  {id:'rescan',keys:['rescan'],req:[]},
+ {id:'studio',keys:['studio'],req:[]},
  {id:'offpeak',keys:['offpeak_guard_utc'],req:[]},
 ];
 
@@ -508,7 +530,7 @@ function gather(){
   const mode=(document.querySelector('input[name=rescanmode]:checked')||{}).value||"manual";
   const live=(document.querySelector('input[name=livetarget]:checked')||{}).value||"netlify";
   return {
-    schema_version:"2.06",
+    schema_version:"2.07",
     site:$("f_site").value.trim(),
     site_url:$("f_site_url").value.trim(),
     workspace_dir:ws,
@@ -532,6 +554,7 @@ function gather(){
     domain_ruleset:{strip:uncsv($("r_strip").value), strip_with:$("r_strip_with").value.trim(), reframe:uncsv($("r_reframe").value), reframe_with:$("r_reframe_with").value.trim(), append:$("r_append").value.trim(), facility:uncsv($("r_facility").value), facility_append:$("r_facility_append").value.trim(), only_apply_to:uncsv($("r_only").value), except:uncsv($("r_except").value), synonyms:syn, taxonomy:uncsv($("r_taxonomy").value)},
     rescan:{mode:mode, auto_cadence_cron:$("f_cadence").value, merge_inventory:$("f_rescan_inv").value.trim()||"inventory.json", lock_file:$("f_rescan_lock").value.trim()||"image-slots.lock.json"},
     contact_sheet:cs,
+    studio:gatherStudio(),
     offpeak_guard_utc:{enabled:$("f_offpeak_en").checked, block_weekday_hours:[baliToUtc($("f_peak_from").value||"21"), baliToUtc($("f_peak_to").value||"3")], display_tz:"Asia/Makassar (Bali, UTC+8)"}
   };
 }
@@ -556,7 +579,7 @@ function apply(c){
   $("synRows").innerHTML=""; Object.entries(r.synonyms||{}).forEach(([k,v])=>addSynRow(k,v));
   const rs=c.rescan||{}; setRadio("rescanmode",rs.mode||"manual"); $("f_rescan_inv").value=rs.merge_inventory||"inventory.json"; $("f_rescan_lock").value=rs.lock_file||"image-slots.lock.json"; setSel("f_cadence",rs.auto_cadence_cron||"0 6 * * 1");
   const og=c.offpeak_guard_utc||{}; $("f_offpeak_en").checked=!!og.enabled; const bh=og.block_weekday_hours||[13,19]; $("f_peak_from").value=utcToBali(bh[0]); $("f_peak_to").value=utcToBali(bh[1]);
-  normAutoFlags(); syncModeUI(); render();
+  applyStudio(c.studio); normAutoFlags(); syncModeUI(); render();
 }
 // ---- validation / derived echoes ----
 function validate(c){
@@ -580,7 +603,7 @@ function isDirty(){return curJSON()!==((STORE&&STORE.saved&&STORE.saved[STORE.ac
 function canSave(){if(fsOK())return !!(STORE&&STORE.provisioned&&STORE.provisioned[STORE.active]);return !!$("f_workspace").value.trim();}
 function updateDirtyUI(){$("globEdited").classList.toggle('on',isDirty());const sb=$("saveBtn");sb.disabled=!canSave();sb.title=canSave()?"":"Create / link the workspace folder first";}
 function subset(o,keys){const r={};keys.forEach(k=>r[k]=o[k]);return JSON.stringify(r);}
-const MIN={workspace:c=>!!c.workspace_dir,site:c=>!!(c.site&&c.site_url),repo:c=>!!c.repo_path,netlify:c=>!!((c.netlify&&c.netlify.site_url)||c.site_url),cloudinary:c=>!!(c.cloudinary_cloud_name&&c.cloudinary_folder_prefix),stack:c=>!!(c.stack_profile&&(c.stack_profile.hero_content_file||c.stack_profile.image_config)),brand:c=>!!(c.brand_look&&c.brand_look.trim()),ruleset:c=>true,providers:c=>(c.providers_enabled||[]).length>0,pages:c=>Object.keys(c.page_paths||{}).length>0,rescan:c=>!!(c.rescan&&c.rescan.merge_inventory),offpeak:c=>true};
+const MIN={studio:c=>!!(c.studio&&c.studio.enabled),workspace:c=>!!c.workspace_dir,site:c=>!!(c.site&&c.site_url),repo:c=>!!c.repo_path,netlify:c=>!!((c.netlify&&c.netlify.site_url)||c.site_url),cloudinary:c=>!!(c.cloudinary_cloud_name&&c.cloudinary_folder_prefix),stack:c=>!!(c.stack_profile&&(c.stack_profile.hero_content_file||c.stack_profile.image_config)),brand:c=>!!(c.brand_look&&c.brand_look.trim()),ruleset:c=>true,providers:c=>(c.providers_enabled||[]).length>0,pages:c=>Object.keys(c.page_paths||{}).length>0,rescan:c=>!!(c.rescan&&c.rescan.merge_inventory),offpeak:c=>true};
 function updateStatuses(c){
   const sv=(STORE&&STORE.saved&&STORE.saved[STORE.active])?JSON.parse(STORE.saved[STORE.active]):null;
   SECTIONS.forEach(s=>{
@@ -594,6 +617,18 @@ function updateStatuses(c){
     ed.classList.toggle('on',edd);
   });
 }
+// STUDIO-EMIT-BEGIN
+// Studio block (config schema 2.07) and the photos/studio.json projection (T19 D-T19-1/2). Pure functions, no secrets, no drive letters.
+var STUDIO_DEFAULTS={enabled:false,slots_file:"photos/slots.json",state_file:"photos/state.json",gallery_dirs:[],catalog_file:"catalog.json",taxonomy_file:"",tagger:"chat",version_prefix:""};
+function studioBlock(c){var b=(c&&c.studio&&typeof c.studio==="object")?c.studio:{};var o={};Object.keys(STUDIO_DEFAULTS).forEach(function(k){o[k]=(b[k]===undefined||b[k]===null)?STUDIO_DEFAULTS[k]:b[k];});o.enabled=!!o.enabled;o.tagger=(o.tagger==="api")?"api":"chat";o.gallery_dirs=Array.isArray(o.gallery_dirs)?o.gallery_dirs.map(function(x){return String(x).trim();}).filter(Boolean):[];return o;}
+function studioLabel(p,repo){var x=String(p||"").trim().replace(/\\/g,"/").replace(/\/+$/,"");if(!x)return "";var r=String(repo||"").trim().replace(/\\/g,"/").replace(/\/+$/,"");if(r&&x.toLowerCase().indexOf(r.toLowerCase()+"/")===0)return x.slice(r.length+1);var m=/(^|\/)(26[A-Z]{3}\/.*)$/.exec(x);if(m)return m[2];x=x.replace(/^[A-Za-z]:/,"").replace(/^\/+/,"");if(/^\.{1,2}\//.test(x)||x.indexOf("..")>=0)return "";var a=x.split("/");return a.length>3?a.slice(-3).join("/"):a.join("/");}
+function studioJson(c,profileName){var b=studioBlock(c);var prefix=String((c&&c.cloudinary_folder_prefix)||"").split("/")[0];var site=(prefix||String((c&&c.site)||"")).toLowerCase().replace(/[^a-z0-9-]+/g,"-").replace(/^-+|-+$/g,"");var dirs=b.gallery_dirs.slice();if(!dirs.length){var cat=(c&&c.catalogue)||{};if(cat.manual_base)dirs.push(cat.manual_base);(c&&c.extra_libraries||[]).forEach(function(x){dirs.push(x);});}var labels=[];dirs.forEach(function(d){var l=studioLabel(d,c&&c.repo_path);if(l&&labels.indexOf(l)<0)labels.push(l);});var o={schema:1,site:site,cloudName:String((c&&c.cloudinary_cloud_name)||""),runProfile:String(profileName||(c&&c.site)||""),galleryDirs:labels,catalogFile:b.catalog_file,taxonomyFile:b.taxonomy_file,tagger:b.tagger};if(b.version_prefix)o.versionPrefix=String(b.version_prefix);if(c&&c.brand_name)o.brandName=String(c.brand_name);return o;}
+// STUDIO-EMIT-END
+function gatherStudio(){return studioBlock({studio:{enabled:$("f_studio_en").checked,slots_file:$("f_studio_slots").value.trim(),state_file:$("f_studio_state").value.trim(),gallery_dirs:$("f_studio_gal").value.split(/\n|;/),catalog_file:$("f_studio_catalog").value.trim(),taxonomy_file:$("f_studio_tax").value.trim(),tagger:$("f_studio_tagger").value,version_prefix:$("f_studio_vp").value.trim()}});}
+function applyStudio(st){var b=studioBlock({studio:st});$("f_studio_en").checked=b.enabled;$("f_studio_slots").value=b.slots_file;$("f_studio_state").value=b.state_file;$("f_studio_gal").value=b.gallery_dirs.join("\n");$("f_studio_catalog").value=b.catalog_file;$("f_studio_tax").value=b.taxonomy_file;$("f_studio_tagger").value=b.tagger;$("f_studio_vp").value=b.version_prefix;}
+function studioText(){var c=gather();return JSON.stringify(studioJson(c,STORE&&STORE.active),null,2)+"\n";}
+function copyStudioJson(){navigator.clipboard.writeText(studioText()).then(function(){toast("studio.json copied");});}
+function downloadStudioJson(){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([studioText()],{type:"application/json"}));a.download="studio.json";a.click();toast("studio.json downloaded - put it in the site repo as photos/studio.json");}
 function render(){
   const c=gather();
   updateEchoes(c);
@@ -603,6 +638,7 @@ function render(){
   const errs=validate(c);const vb=$("valbar");
   if(errs.length){vb.className="valbar err";vb.textContent="Incomplete: "+errs.join(", ");}else{vb.className="valbar ok";vb.textContent="✓ Valid";}
   buildCmd();updateCsLink(c);
+  if($("studioOut"))$("studioOut").textContent=c.studio.enabled?studioText():"(disabled - tick Enabled to emit photos/studio.json)";
   if(STORE){STORE.profiles[STORE.active]=c;saveStore();updateDirtyUI();updateStatuses(c);updateWsState();}
 }
 function syncModeUI(){const auto=(document.querySelector('input[name=rescanmode]:checked')||{}).value==="auto";$("cadenceField").style.display=auto?"":"none";}
@@ -670,6 +706,7 @@ async function saveToFolder(){
     if(!(await ensurePerm(dir))) return {ok:false, msg:'Write permission to the workspace folder was denied:\n'+wd+'\n\nRe-link it via "Create / link workspace folder & files".'};
     const name="config-"+STORE.active+".json";
     await writeFile(dir,name,JSON.stringify(gather(),null,2));
+    if(gather().studio.enabled) await writeFile(dir,"studio-"+STORE.active+".json",studioText());
     return {ok:true};
   }catch(e){
     if(fsOK() && confirm('Could not write to the linked workspace folder — it may have moved, been re-synced, or lost permission:\n\n'+wd+'\n\nRe-select that folder now to re-link and save?')){
@@ -677,6 +714,7 @@ async function saveToFolder(){
         const nd=await window.showDirectoryPicker({mode:'readwrite'});
         await idbSet("ws:"+STORE.active, nd);
         await writeFile(nd,"config-"+STORE.active+".json",JSON.stringify(gather(),null,2));
+        if(gather().studio.enabled) await writeFile(nd,"studio-"+STORE.active+".json",studioText());
         STORE.provisioned[STORE.active]=true; saveStore();
         return {ok:true, relinked:true};
       }catch(e2){ if(e2&&e2.name==='AbortError') return {ok:false, msg:'Re-link cancelled — nothing was saved.'}; return {ok:false, msg:'Re-link failed writing to the workspace:\n'+e2.message}; }

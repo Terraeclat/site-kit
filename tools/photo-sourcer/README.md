@@ -11,6 +11,7 @@ This is a command-line and browser tool, not an npm package (it is outside the `
 | `scripts/scan_repo.py` | Read-only slot scan of a site repo (frontmatter, hard-coded, Tina `content/**/*.json`); writes inventory + lock |
 | `scripts/contact_sheet.py` | Builds the one-page approval sheet from the inventory |
 | `scripts/ps_tools.py` | Preflight, counting, list-building |
+| `scripts/studio_json.py` | Emits `photos/studio.json` (non-secret Studio settings) from a run config with an enabled `studio` block (schema 2.07); `tests/` has the unit tests (`python -m unittest discover -s tests`) |
 | `scripts/place_images.py`, `catalog.py`, `providers.py`, `recycle.py` | Placement, library catalogue, sources, recycle bin |
 | `GUIDE.md`, `references/` | How the procedure works |
 
