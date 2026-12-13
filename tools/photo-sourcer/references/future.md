@@ -1,0 +1,4 @@
+<!-- photo-sourcer reference. Text below is moved VERBATIM from web-photo-sourcer v1.34 (section: FUTURE). Not part of any run; read only when the skill is being generalised. -->
+
+## FUTURE (reusable "any-industry" app) — keyword-rules UI
+- When generalising this skill beyond Noob/furniture, the ⚙ Keyword-rules popup should give **each rule aspect its own labelled section** (Strip · Reframe · Append · Facility · Only-apply-to · Except), each with a short inline explanation of **what adding/removing a keyword in that section does** (e.g. "Strip: words removed entirely — use for terms that reveal an off-brand location"; "Only-apply-to: a keyword must contain one of these or it is left untouched"). Today it's one free-text block with comments; the generic app needs structured, self-documenting sections so a non-expert user understands the effect of each edit.

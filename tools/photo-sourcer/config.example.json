@@ -1,0 +1,38 @@
+{
+  "schema_version": "2.06",
+  "site": "example",
+  "version": "v1",
+  "branch": "main",
+  "extends": "",
+  "site_url": "https://example.com",
+  "storage_key": "",
+  "workspace_dir": "<projects-root>\\26PTU\\XX-Project\\photos\\runs\\example-v1",
+  "repo_path": "<repos-root>\\example-site",
+  "repo_branch": "main",
+  "cloudinary_cloud_name": "<cloud-name>",
+  "cloudinary_folder_prefix": "example",
+  "hero_width": 1920,
+  "credits_page_path": "src/pages/credits.astro",
+  "brand_look": "1-2 sentences: subject, palette, light, mood, plus NOT-clauses of what to avoid.",
+  "providers_enabled": [
+    "pexels",
+    "pixabay",
+    "unsplash"
+  ],
+  "offpeak_guard_utc": {
+    "enabled": false,
+    "block_weekday_hours": [
+      13,
+      19
+    ]
+  },
+  "notes": "Keys come from env vars OR the gitignored env_file below (scripts auto-load it via --env-file/$WPS_ENV_FILE/./.env): PEXELS_API_KEY, PIXABAY_API_KEY, UNSPLASH_ACCESS_KEY, CLOUDINARY_URL. Never put real keys in THIS file (it is an example/committed). storage_key: copy the run's existing sheet key (wps:...) so saved choices survive a regenerate. extra_libraries: folders referenced, never copied.",
+  "env_file": "<repos-root>\\example-site\\.env",
+  "catalogue": {
+    "catalog_base": "",
+    "manual_base": "<projects-root>\\26PTU\\XX-Project\\photos\\galleries",
+    "catalog_file": "catalog.json"
+  },
+  "extra_libraries": [],
+  "contact_sheet": "<projects-root>\\26PTU\\XX-Project\\photos\\runs\\example-v1\\photo-sheet-example.html"
+}

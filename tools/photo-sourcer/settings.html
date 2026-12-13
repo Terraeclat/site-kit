@@ -1,0 +1,791 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photo Sourcer — Settings (v2.27, PT)</title>
+<style>
+  :root{--bg:#0f1115;--panel:#171a21;--panel2:#1e222b;--line:#2a2f3a;--text:#e7e9ee;--muted:#9aa3b2;--accent:#5b9bff;--accent2:#3ad0a0;--warn:#ffb454;--bad:#ff6b6b;--good:#3ad0a0;--chip:#252a34;
+    --c-build:#5b9bff;--c-cust:#c08cff;--c-place:#ffb454;--c-opt:#7b8494;}
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.5 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text)}
+  a{color:var(--accent)}
+  header{position:sticky;top:0;z-index:20;background:#12151bee;backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:12px 20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  header h1{font-size:16px;margin:0;font-weight:650}
+  .badge{background:var(--accent);color:#06101f;font-weight:700;border-radius:999px;padding:2px 10px;font-size:12px}
+  .badge.noob{background:var(--accent2);color:#04150f}
+  .spacer{flex:1}
+  button{cursor:pointer;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:8px;padding:8px 12px;font-size:13px;font-weight:600}
+  button:hover{border-color:var(--accent)}
+  button.primary{background:var(--accent);color:#06101f;border-color:var(--accent)}
+  button.primary:disabled{background:var(--chip);color:var(--muted);border-color:var(--line);cursor:not-allowed}
+  button.ghost{background:transparent}
+  button.small{padding:4px 9px;font-size:12px}
+  .subbar{position:sticky;top:56px;z-index:19;background:#12151b;border-bottom:1px solid var(--line);padding:8px 20px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .subbar .sblabel{color:var(--muted);font-weight:650;font-size:12.5px;margin-right:2px}
+  .subbar select{width:auto;min-width:170px;padding:6px 10px;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px}
+  .csbtn{background:var(--accent2);color:#04150f;font-weight:700;border-radius:8px;padding:7px 12px;text-decoration:none;font-size:13px;white-space:nowrap;border:1px solid var(--accent2)}
+  .csbtn.disabled{background:var(--chip);color:var(--muted);border-color:var(--line)}
+  .glob-ed{display:none;background:var(--warn);color:#1a1206;font-weight:700;border-radius:999px;padding:2px 9px;font-size:11px}
+  .glob-ed.on{display:inline-block}
+  .wrap{display:grid;grid-template-columns:210px 1fr 380px;gap:0;align-items:start}
+  @media(max-width:1200px){.wrap{grid-template-columns:1fr}.side,.preview{position:static !important;height:auto !important}}
+  nav.side{position:sticky;top:104px;align-self:start;height:calc(100vh - 104px);overflow:auto;padding:16px 10px 40px;border-right:1px solid var(--line)}
+  nav.side a{display:flex;gap:6px;align-items:center;color:var(--muted);text-decoration:none;padding:6px 10px;border-radius:8px;font-weight:600;font-size:12.5px}
+  nav.side a:hover{background:var(--panel);color:var(--text)}
+  nav.side a.active{background:var(--panel2);color:var(--text)}
+  nav.side .dot{width:7px;height:7px;border-radius:50%;background:var(--line);flex:0 0 auto}
+  nav.side a.ok .dot{background:var(--good)} nav.side a.bad .dot{background:var(--bad)}
+  main{padding:16px 24px 140px;min-width:0}
+  .legend{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:0 0 16px;font-size:12.5px;color:var(--muted);line-height:1.9}
+  .cat{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;border-radius:999px;padding:2px 8px;color:#06101f}
+  .cat.build{background:var(--c-build)} .cat.customise{background:var(--c-cust)} .cat.placement{background:var(--c-place)} .cat.optional{background:var(--c-opt);color:#fff}
+  section.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin:0 0 14px;overflow:hidden}
+  .chead{display:flex;gap:10px;align-items:center;padding:14px 18px;cursor:pointer;user-select:none}
+  .chead h2{font-size:15px;margin:0;font-weight:650}
+  .chead .caret{color:var(--muted);transition:transform .15s;font-size:12px;width:12px}
+  section.card.collapsed .caret{transform:rotate(-90deg)}
+  section.card.collapsed .cbody{display:none}
+  .cbody{padding:0 18px 18px}
+  .chip{font-size:10.5px;font-weight:800;border-radius:999px;padding:2px 8px;text-transform:uppercase;letter-spacing:.3px}
+  .chip.st.ok{background:#13351f;color:var(--good);border:1px solid #24402f}
+  .chip.st.bad{background:#3a1c1c;color:var(--bad);border:1px solid #5a2a2a}
+  .chip.st.opt{background:var(--chip);color:var(--muted);border:1px solid var(--line)}
+  .chip.ed{background:var(--warn);color:#1a1206;display:none} .chip.ed.on{display:inline-block}
+  .chip.auto{background:#20263a;color:#9fc0ff;border:1px solid #2f3a5a}
+  .lockbtn{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:7px;padding:3px 9px;font-size:11.5px;font-weight:700;cursor:pointer;margin-left:6px;white-space:nowrap}
+  .lockbtn:hover{border-color:var(--accent)}
+  .card.locked .cbody{opacity:.5;pointer-events:none;filter:saturate(.35)}
+  .card.locked .lockbtn{color:var(--warn);border-color:#43331c;background:#1c1712}
+  .desc{color:var(--muted);font-size:12.5px;margin:0 0 14px}
+  .field{margin:0 0 14px}
+  .field label{display:block;font-weight:650;margin:0 0 4px;font-size:13px}
+  .field .hint{color:var(--muted);font-size:12px;margin:3px 0 0}
+  input[type=text],input[type=url],input[type=number],textarea,select{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:9px 11px;font:inherit}
+  textarea{resize:vertical;min-height:60px;font-family:ui-monospace,Menlo,monospace;font-size:12.5px}
+  input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent)}
+  input[readonly]{opacity:.75;background:#12151b}
+  .row{display:flex;gap:10px}.row>*{flex:1}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:640px){.grid2{grid-template-columns:1fr}.row{flex-direction:column}}
+  .inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .browse{display:flex;gap:8px}.browse input{flex:1}
+  .chk{display:inline-flex;gap:8px;align-items:center;background:var(--chip);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:0 8px 8px 0;font-weight:600}
+  .chk input{width:16px;height:16px}
+  .kvrow{display:flex;gap:8px;margin:0 0 8px}.kvrow input:first-child{flex:0 0 34%}.kvrow button{flex:0 0 auto}
+  .req::after{content:" *";color:var(--warn)}
+  .invalid{border-color:var(--bad) !important}
+  .pill{font-size:11px;background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:2px 8px;color:var(--muted)}
+  .note{background:#141a17;border:1px solid #24402f;border-radius:8px;padding:10px 12px;color:#bfe8cf;font-size:12.5px;margin:10px 0 0}
+  .note.warn{background:#1c1712;border-color:#43331c;color:#f2d7a8}
+  .note.info{background:#141824;border-color:#26324e;color:#bcd0f5}
+  .cmd{background:#0c0f14;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:12px/1.5 ui-monospace,Menlo,monospace;color:#cfe3ff;white-space:pre-wrap;word-break:break-word}
+  .preview{position:sticky;top:104px;align-self:start;height:calc(100vh - 104px);border-left:1px solid var(--line);display:flex;flex-direction:column}
+  .preview .phead{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+  .preview pre{margin:0;padding:14px 16px;overflow:auto;flex:1;font:12px/1.5 ui-monospace,Menlo,monospace;color:#cfe3ff;white-space:pre-wrap;word-break:break-word}
+  .valbar{padding:10px 16px;border-top:1px solid var(--line);font-size:12.5px}
+  .valbar.ok{color:var(--good)} .valbar.err{color:var(--bad)}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--accent2);color:#04150f;font-weight:700;padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .2s;z-index:60;pointer-events:none}
+  .toast.show{opacity:1}
+  .modalback{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:70}
+  .modalback.on{display:flex}
+  .modalcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;max-width:440px;width:90%}
+  .modalcard h3{margin:0 0 8px} .modalcard p{color:var(--muted);font-size:13px;margin:0 0 16px}
+  .mbtns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+  hr.soft{border:none;border-top:1px solid var(--line);margin:16px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>Web Photo Sourcer — Settings</h1>
+  <span class="badge">v2.26</span>
+  <span class="badge noob" id="siteBadge" title="active repo profile">noob</span>
+  <span class="glob-ed" id="globEdited">● unsaved</span>
+  <span class="spacer"></span>
+  <input type="file" id="loadFile" accept=".json,application/json" style="display:none">
+  <button class="ghost" onclick="importClick()">Import…</button>
+  <button class="ghost" onclick="exportProfiles()">Export all</button>
+  <button class="ghost" onclick="guardReset()" title="Reset every field in this profile to the default template (a guide of what each field needs)">Reset to defaults</button>
+  <button class="ghost" onclick="copyJSON()">Copy JSON</button>
+  <button class="ghost" onclick="reloadJSON()" title="Re-read config-<name>.json from the workspace folder (e.g. after Claude edits it)">Reload JSON</button>
+  <button class="primary" id="saveBtn" onclick="saveJSON()">Save config.json</button>
+</header>
+<div class="subbar">
+  <span class="sblabel">Repo profile</span>
+  <select id="profileSel"></select>
+  <button class="small" type="button" onclick="newProfile()">+ New</button>
+  <button class="small" type="button" onclick="dupProfile()">Duplicate</button><button class="small" type="button" onclick="dupAsBranch()" title="Duplicate for another git branch of the SAME repo (keeps repo path; sets branch + workspace + netlify)">Dup as branch</button>
+  <button class="small" type="button" onclick="renameProfile()">Rename</button>
+  <button class="small ghost" type="button" onclick="deleteProfile()">Delete</button>
+  <span class="spacer"></span>
+  <a id="csLink" class="csbtn" href="#" target="_blank" rel="noopener" onclick="return openCs(event)">Open photo sheet ↗</a>
+</div>
+<div class="wrap">
+  <nav class="side" id="sidenav">
+    <a href="#workspace"><span class="dot"></span>Repo workspace</a>
+    <a href="#site"><span class="dot"></span>Site identity</a>
+    <a href="#repo"><span class="dot"></span>Repository</a>
+    <a href="#netlify"><span class="dot"></span>Netlify / deploy</a>
+    <a href="#cloudinary"><span class="dot"></span>Cloudinary</a>
+    <a href="#stack"><span class="dot"></span>Tech-stack profile</a>
+    <a href="#brand"><span class="dot"></span>Brand look</a>
+    <a href="#ruleset"><span class="dot"></span>Domain ruleset</a>
+    <a href="#providers"><span class="dot"></span>Photo providers</a>
+    <a href="#pages"><span class="dot"></span>Page paths</a>
+    <a href="#rescan"><span class="dot"></span>Rescan</a>
+    <a href="#offpeak"><span class="dot"></span>Off-peak guard</a>
+  </nav>
+
+  <main>
+    <div class="legend">
+      <b style="color:var(--text)">Section types.</b>
+      <span class="cat build">Build</span> needed to produce &amp; view the photo sheet ·
+      <span class="cat customise">Customise</span> changes the photo search / keywords (the sheet still builds without these) ·
+      <span class="cat placement">Placement</span> only needed to push images live to Cloudinary / Netlify — <b>not</b> required to view the sheet ·
+      <span class="cat optional">Optional</span>. Each header shows <span class="chip st ok">complete</span>/<span class="chip st bad">needs input</span> and an <span class="chip ed on">edited</span> flag when unsaved.
+    </div>
+
+    <section class="card" id="workspace" data-cat="build">
+      <div class="chead" onclick="toggleCard(event,'workspace')"><span class="caret">▾</span><h2>Repo workspace</h2><span class="cat build">Build</span><span class="spacer"></span><span class="chip st" id="st-workspace"></span><span class="chip ed" id="ed-workspace">edited</span></div>
+      <div class="cbody">
+        <p class="desc">Do this first. Each <b>site version</b> has its own run folder in its project: <code>26PTU\&lt;project&gt;\photos\runs\&lt;site&gt;-&lt;version&gt;</code> (sheet, config, inventory, lock). The project's photo library is shared by all versions: <code>…\photos\galleries</code> (auto-derived). <button class="small" type="button" onclick="setBases()">Base folders…</button> <span class="hint" id="basesNow"></span></p>
+        <div class="field"><label class="req" for="f_workspace">Workspace folder (absolute path)</label>
+          <div class="browse"><input type="text" id="f_workspace" data-req placeholder="&lt;projects-root&gt;\\26PTU\\XX-Project\\photos\\runs\\site-v1"><button class="small" type="button" onclick="pickFolder('f_workspace')">Browse…</button></div></div>
+        <div class="note warn">📁 Keep the run folder inside the projects root (<code>26PTU\&lt;project&gt;\photos\runs\</code>) — Claude already has read/write there.</div>
+        <div class="grid2" style="margin-top:10px">
+          <div class="field"><label for="f_version">Version</label><input type="text" id="f_version" placeholder="v1"><p class="hint">Site version this run serves (run folder = <code>&lt;site&gt;-&lt;version&gt;</code>).</p></div>
+          <div class="field"><label for="f_extends">Extends profile</label><input type="text" id="f_extends" placeholder="e.g. noob-v1"><p class="hint">Empty fields are filled from this base profile (brand look, keys file, library typed once).</p></div>
+        </div>
+        <div class="field"><label for="f_extra_libs">Extra libraries (one path per line)</label><textarea id="f_extra_libs" rows="2" placeholder="e.g. a catalogue folder that stays where it is"></textarea><p class="hint">Referenced, never copied (no duplicates).</p></div>
+        <div class="inline" style="margin-top:10px"><button class="primary small" type="button" onclick="createWorkspace()">Create / link workspace folder &amp; files</button><span class="pill" id="wsState">Not linked</span></div>
+        <p class="hint">Creates the run folder (if needed) — legacy layouts also get a <code>Manual-Photo-Selection/</code> subfolder — a starter <code>contact-sheet.html</code>, and this <code>config-&lt;name&gt;.json</code>, then links it so <b>Save writes straight into it (overwriting)</b>. Uses the browser's folder-access permission — <b>Chrome / Edge only</b>. Saving is blocked until this is done.</p>
+        <div class="inline" style="margin-top:8px"><button class="small" type="button" onclick="copyInitReq()">Copy folder-init request (fallback)</button></div>
+        <div class="note warn" id="fsWarn" style="display:none">This browser can't create folders directly. Use Chrome / Edge, or paste the folder-init request to Claude to create the workspace.</div>
+        <div class="field" style="margin-top:12px"><label>Photo sheet (auto)</label><input type="text" id="f_contact_derived" readonly><p class="hint">Auto-derived as <code>&lt;workspace&gt;/photo-sheet-&lt;profile&gt;.html</code> — opened by the top-bar button. No separate setting.</p></div>
+      </div>
+    </section>
+
+    <section class="card" id="site" data-cat="build">
+      <div class="chead" onclick="toggleCard(event,'site')"><span class="caret">▾</span><h2>Site identity</h2><span class="cat build">Build</span><span class="spacer"></span><span class="chip st" id="st-site"></span><span class="chip ed" id="ed-site">edited</span></div>
+      <div class="cbody">
+        <div class="grid2">
+          <div class="field"><label class="req" for="f_site">Site key</label><input type="text" id="f_site" data-req><p class="hint">Short slug used in filenames + the Cloudinary prefix.</p></div>
+          <div class="field"><label class="req" for="f_site_url">Primary live URL (custom domain)</label><input type="url" id="f_site_url" data-req placeholder="https://example.com"><p class="hint">Final custom domain. Until it's linked, live links can use the Netlify URL (see Netlify → Live target).</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="repo" data-cat="build">
+      <div class="chead" onclick="toggleCard(event,'repo')"><span class="caret">▾</span><h2>Repository</h2><span class="cat build">Build</span><span class="spacer"></span><span class="chip st" id="st-repo"></span><span class="chip ed" id="ed-repo">edited</span></div>
+      <div class="cbody">
+        <div class="field"><label class="req" for="f_repo_path">Local repo folder (absolute path)</label>
+          <div class="browse"><input type="text" id="f_repo_path" data-req placeholder="C:\\path\\to\\site-repo"><button class="small" type="button" onclick="pickFolder('f_repo_path')">Browse…</button></div>
+          <p class="hint">Browsers can't read a full disk path — Browse captures the folder name; confirm the absolute path.</p></div>
+        <div class="grid2">
+          <div class="field"><label for="f_repo_owner">Git owner / org</label><input type="text" id="f_repo_owner" placeholder="e.g. Terraeclat"><p class="hint">Your GitHub org/user. The remote URL is built from this.</p></div>
+          <div class="field"><label for="f_repo_name">Repo name</label><input type="text" id="f_repo_name" placeholder="my-site-repo"><p class="hint">Defaults to the site key.</p></div>
+        </div>
+        <div class="grid2">
+          <div class="field"><label for="f_repo_remote">Remote repo URL (auto)</label><input type="text" id="f_repo_remote" readonly><p class="hint">= https://github.com/&lt;owner&gt;/&lt;repo name&gt;</p></div>
+          <div class="field"><label for="f_repo_branch">Branch</label><input type="text" id="f_repo_branch" placeholder="main"></div><div class="note info" style="grid-column:1/-1">🌿 <b>Branch drives the scan.</b> The scanner reads this git branch via <code>git show</code> — <b>no checkout</b>, your working tree is untouched. For a second site version on another branch (e.g. <code>v2</code>): <b>Duplicate</b> this profile, set Branch to the branch, point Netlify at its branch deploy (<code>v2--yoursite.netlify.app</code>), give it its own workspace, then Rescan. Each branch keeps its own inventory / lock / sheet.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="netlify" data-cat="placement">
+      <div class="chead" onclick="toggleCard(event,'netlify')"><span class="caret">▾</span><h2>Netlify / deploy</h2><span class="cat placement">Placement</span><span class="spacer"></span><span class="chip st" id="st-netlify"></span><span class="chip ed" id="ed-netlify">edited</span></div>
+      <div class="cbody">
+        <p class="desc">At the start, work happens on the Netlify site link; switch the live target to the custom domain once it's linked.</p>
+        <div class="grid2">
+          <div class="field"><label for="f_nl_site">Netlify site link (*.netlify.app)</label><input type="url" id="f_nl_site" placeholder="https://your-site.netlify.app"></div>
+          <div class="field"><label for="f_nl_custom">Custom domain</label><input type="url" id="f_nl_custom" readonly><p class="hint">Mirrors Site identity → Primary live URL.</p></div>
+        </div>
+        <div class="field"><label>Live target (drives contact-sheet live links)</label>
+          <label class="chk"><input type="radio" name="livetarget" value="netlify"> Netlify link</label>
+          <label class="chk"><input type="radio" name="livetarget" value="custom"> Custom domain</label>
+          <p class="hint" id="liveEff"></p></div>
+        <div class="grid2">
+          <div class="field"><label for="f_nl_admin">Netlify admin URL</label><input type="url" id="f_nl_admin" placeholder="https://app.netlify.com/sites/your-site"></div>
+          <div class="field"><label for="f_nl_hook">Deploy hook (optional)</label><input type="url" id="f_nl_hook" placeholder="https://api.netlify.com/build_hooks/..."></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="cloudinary" data-cat="placement">
+      <div class="chead" onclick="toggleCard(event,'cloudinary')"><span class="caret">▾</span><h2>Cloudinary</h2><span class="cat placement">Placement</span><span class="spacer"></span><span class="chip st" id="st-cloudinary"></span><span class="chip ed" id="ed-cloudinary">edited</span></div>
+      <div class="cbody">
+        <div class="note info">Not needed to <b>view</b> the photo sheet — Cloudinary is only used when pushing chosen images live. You can scan, search and review with this blank.</div>
+        <div class="grid2" style="margin-top:12px">
+          <div class="field"><label for="f_cloud">Cloud name</label><input type="text" id="f_cloud" placeholder="your-cloud"></div>
+          <div class="field"><label for="f_prefix">Folder prefix</label><input type="text" id="f_prefix" placeholder="site-slug"><p class="hint">Public-ids: <code>&lt;prefix&gt;/&lt;page&gt;/&lt;stem&gt;</code>.</p></div><div class="note warn" style="grid-column:1/-1">⚠ <b>Branches share one Cloudinary cloud + public IDs.</b> Re-sourcing a photo on one branch <b>overwrites the other branch's live image</b> (a Cloudinary URL has no concept of a git branch). Before sourcing branch-specific photos, give the branch its own prefix (e.g. <code>mytrip/v2</code>) or new slots.</div>
+        </div>
+        <div class="grid2">
+          <div class="field"><label for="f_herow">Hero width (px)</label><input type="number" id="f_herow" min="640" step="10" placeholder="1920"></div>
+          <div class="field"><label for="f_env">Env file (keys)</label><div class="browse"><input type="text" id="f_env" placeholder="C:\\path\\to\\.env"><button class="small" type="button" onclick="pickFile('f_env')">Browse…</button></div></div><div class="note info" style="grid-column:1/-1;margin-top:8px">🔑 API keys are <b>not</b> stored in settings or config (those sync to Drive / GitHub — secrets would leak). They live only in this repo's <code>.env</code>. Provider keys (Pexels / Pixabay / Unsplash + the shared cloud name) are the same across repos — seed a new repo's .env from an existing one and searches just work. Cloudinary's upload secret stays per-repo. <button class="small" type="button" onclick="copyEnvSeed()" style="margin-top:6px">📋 Copy .env seed command</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="stack" data-cat="placement">
+      <div class="chead" onclick="toggleCard(event,'stack')"><span class="caret">▾</span><h2>Tech-stack profile</h2><span class="cat placement">Placement</span><span class="pill">default setup · usually no edit</span><span class="spacer"></span><span class="chip st" id="st-stack"></span><span class="chip ed" id="ed-stack">edited</span></div>
+      <div class="cbody">
+        <p class="desc">Where the skill writes at placement/wiring time. Defaults match Astro + TinaCMS + Cloudinary.</p>
+        <div class="inline" style="margin:0 0 12px"><button class="small" type="button" onclick="copySectionAutogen('stack')">📋 Copy autogen prompt</button><button class="small" type="button" onclick="refreshSection('stack')">↻ Refresh Section</button><label class="chk" style="margin:0"><input type="checkbox" id="f_autogen_stack"> Autogenerate from repo (Claude detects the real stack)</label></div>
+        <div class="note info" id="agnote-stack" style="display:none">Autogenerate: <b>1)</b> Save the config. <b>2)</b> Click <b>📋 Copy autogen prompt</b> → paste to Claude. <b>3)</b> When done, click <b>↻ Refresh Section</b>.</div>
+        <div class="grid2">
+          <div class="field"><label for="f_framework">Framework</label><select id="f_framework"><option>astro</option><option>next</option><option>hugo</option><option>plain-html</option></select></div>
+          <div class="field"><label for="f_cms">CMS</label><select id="f_cms"><option>tinacms</option><option>none</option><option>other</option></select></div>
+        </div>
+        <div class="field"><label for="f_hero_file">Hero content file</label><input type="text" id="f_hero_file" placeholder="content/pages/home.json"></div>
+        <div class="grid2">
+          <div class="field"><label for="f_hero_comp">Hero component</label><input type="text" id="f_hero_comp" placeholder="src/components/Hero.astro"></div>
+          <div class="field"><label for="f_admin">Admin path</label><input type="text" id="f_admin" placeholder="/admin"></div>
+        </div>
+        <div class="grid2">
+          <div class="field"><label for="f_cld_helper">Cloudinary helper module</label><input type="text" id="f_cld_helper" placeholder="src/lib/cloudinary.ts"></div>
+          <div class="field"><label for="f_cld_comp">Cloud image component</label><input type="text" id="f_cld_comp" placeholder="src/components/CloudImage.astro"></div>
+        </div>
+        <div class="field"><label for="f_credits">Credits page path</label><input type="text" id="f_credits" placeholder="src/pages/credits.astro"></div><div class="field"><label for="f_image_config">Image config (central slot map)</label><input type="text" id="f_image_config" placeholder="src/config/images.ts"><p class="hint">Central-image-config repos: the <code>slot → public-id</code> map. The scanner reads it (and the pages that place each slot) instead of scraping files. Blank for per-page-JSON repos (those use Hero content file above).</p></div>
+      </div>
+    </section>
+
+    <section class="card" id="brand" data-cat="customise">
+      <div class="chead" onclick="toggleCard(event,'brand')"><span class="caret">▾</span><h2>Brand look</h2><span class="cat customise">Customise</span><span class="spacer"></span><span class="chip st" id="st-brand"></span><span class="chip ed" id="ed-brand">edited</span></div>
+      <div class="cbody">
+        <p class="desc">The aesthetic brief that steers photo selection. Include the "NOT" clauses — they matter as much as the positives.</p>
+        <div class="field"><textarea id="f_brand" rows="4"></textarea></div>
+        <div class="inline" style="margin-top:4px"><button class="small" type="button" onclick="resetBlank('brand')">Reset to blank</button><button class="small" type="button" onclick="copySectionAutogen('brand')">📋 Copy autogen prompt</button><button class="small" type="button" onclick="refreshSection('brand')">↻ Refresh Section</button><label class="chk" style="margin:0"><input type="checkbox" id="f_autogen_brand"> Autogenerate from repo (Claude)</label></div>
+        <div class="note info" id="agnote-brand" style="display:none">Autogenerate: <b>1)</b> Save the config. <b>2)</b> Click <b>📋 Copy autogen prompt</b> and paste it to Claude. <b>3)</b> When Claude finishes editing the config, click <b>↻ Refresh Section</b> to pull it in.</div>
+      </div>
+    </section>
+
+    <section class="card" id="ruleset" data-cat="customise">
+      <div class="chead" onclick="toggleCard(event,'ruleset')"><span class="caret">▾</span><h2>Domain perception ruleset</h2><span class="cat customise">Customise</span><span class="spacer"></span><span class="chip st" id="st-ruleset"></span><span class="chip ed" id="ed-ruleset">edited</span></div>
+      <div class="cbody">
+        <p class="desc">Rewrites search keywords to your domain's framing. Blank every field for a neutral, domain-free run — the photo sheet still builds.</p>
+        <div class="grid2">
+          <div class="field"><label for="r_strip">Strip</label><textarea id="r_strip" rows="2"></textarea><p class="hint">Words removed entirely.</p></div>
+          <div class="field"><label for="r_strip_with">Strip → replace phrase</label><input type="text" id="r_strip_with"></div>
+        </div>
+        <div class="grid2">
+          <div class="field"><label for="r_reframe">Reframe</label><textarea id="r_reframe" rows="2"></textarea></div>
+          <div class="field"><label for="r_reframe_with">Reframe template</label><input type="text" id="r_reframe_with" placeholder="{term} in a modern furniture factory"></div>
+        </div>
+        <div class="grid2">
+          <div class="field"><label for="r_append">Append</label><input type="text" id="r_append"></div>
+          <div class="field"><label for="r_facility_append">Facility append</label><input type="text" id="r_facility_append"></div>
+        </div>
+        <div class="field"><label for="r_facility">Facility keywords</label><textarea id="r_facility" rows="2"></textarea></div>
+        <div class="field"><label for="r_only">Only apply to</label><textarea id="r_only" rows="2"></textarea><p class="hint">Rules fire ONLY on keywords containing one of these — protects product/portrait shots.</p></div>
+        <div class="field"><label for="r_except">Except</label><textarea id="r_except" rows="2"></textarea></div>
+        <hr class="soft">
+        <div class="field"><label>Catalogue synonyms</label><div id="synRows"></div><button class="small" type="button" onclick="addSynRow()">+ Add synonym</button></div>
+        <div class="field"><label for="r_taxonomy">Catalogue taxonomy</label><textarea id="r_taxonomy" rows="2"></textarea></div>
+        <div class="inline" style="margin-top:4px"><button class="small" type="button" onclick="resetBlank('ruleset')">Reset to blank</button><button class="small" type="button" onclick="copySectionAutogen('ruleset')">📋 Copy autogen prompt</button><button class="small" type="button" onclick="refreshSection('ruleset')">↻ Refresh Section</button><label class="chk" style="margin:0"><input type="checkbox" id="f_autogen_ruleset"> Autogenerate from repo (Claude)</label></div>
+        <div class="note info" id="agnote-ruleset" style="display:none">Autogenerate: <b>1)</b> Save the config. <b>2)</b> Click <b>📋 Copy autogen prompt</b> → paste to Claude. <b>3)</b> When done, click <b>↻ Refresh Section</b>.</div>
+      </div>
+    </section>
+
+    <section class="card" id="providers" data-cat="customise">
+      <div class="chead" onclick="toggleCard(event,'providers')"><span class="caret">▾</span><h2>Photo providers</h2><span class="cat customise">Customise</span><span class="spacer"></span><span class="chip st" id="st-providers"></span><span class="chip ed" id="ed-providers">edited</span></div>
+      <div class="cbody">
+        <p class="desc">Search order is fixed by licensing (Pexels + Pixabay self-host; Unsplash hotlink-only). Toggle which are enabled.</p>
+        <div id="provWrap"><label class="chk"><input type="checkbox" value="pexels"> Pexels</label><label class="chk"><input type="checkbox" value="pixabay"> Pixabay</label><label class="chk"><input type="checkbox" value="unsplash"> Unsplash</label></div>
+        <div class="note info">🔑 Provider API keys are <b>shared across all repos</b> (one set in the env file / environment — not per-profile). If a repo ever needs its own keys, that's a future change.</div>
+      </div>
+    </section>
+
+    <section class="card" id="pages" data-cat="build">
+      <div class="chead" onclick="toggleCard(event,'pages')"><span class="caret">▾</span><h2>Page paths</h2><span class="cat build">Build</span><span class="pill">auto after repo scan · no edit</span><span class="spacer"></span><span class="chip st" id="st-pages"></span><span class="chip ed" id="ed-pages">edited</span></div>
+      <div class="cbody">
+        <div class="note info">Auto-populated after a repo scan (page name → live URL path). Editable, but you normally don't fill this by hand.</div>
+        <div id="pageRows" style="margin-top:12px"></div>
+        <button class="small" type="button" onclick="addPageRow()">+ Add page</button>
+      </div>
+    </section>
+
+    <section class="card" id="rescan" data-cat="build">
+      <div class="chead" onclick="toggleCard(event,'rescan')"><span class="caret">▾</span><h2>Rescan &amp; change detection</h2><span class="cat build">Build</span><span class="spacer"></span><span class="chip st" id="st-rescan"></span><span class="chip ed" id="ed-rescan">edited</span></div>
+      <div class="cbody">
+        <p class="desc">Reconcile the inventory when the site changes — without losing reviewer data. <b>Back up inventory.json first</b> (the command below does this) and sanity-check the merge report before trusting it.</p>
+        <div class="field"><label>Mode</label><label class="chk"><input type="radio" name="rescanmode" value="manual"> Manual</label><label class="chk"><input type="radio" name="rescanmode" value="auto"> Automatic (scheduled)</label></div>
+        <div class="grid2">
+          <div class="field"><label for="f_rescan_inv">Inventory file</label><input type="text" id="f_rescan_inv" placeholder="inventory.json"></div>
+          <div class="field"><label for="f_rescan_lock">Lock baseline</label><input type="text" id="f_rescan_lock" placeholder="image-slots.lock.json"></div>
+        </div>
+        <div class="field" id="cadenceField" style="display:none"><label for="f_cadence">Auto cadence</label><select id="f_cadence"><option value="0 6 * * 1">Weekly — Monday 06:00</option><option value="0 6 * * *">Daily — 06:00</option><option value="0 */6 * * *">Every 6 hours</option><option value="0 6 1 * *">Monthly — 1st, 06:00</option></select><p class="hint">Cron (UTC). Automatic mode runs the command below via a scheduled task.</p></div>
+        <hr class="soft">
+        <div class="field"><label>Rescan command <button class="small" type="button" onclick="copyCmd()">Copy</button></label><div class="cmd" id="rescanCmd">—</div><p class="hint">Runs a <code>copy /Y</code> backup of inventory.json, then the merge. <b>Check the printed report:</b> if <code>kept_n:0</code> (nothing matched — usually a hand-curated inventory with no file/ref_type/occ fields), STOP and restore the backup; a big <code>added</code>/<code>removed</code> with low <code>kept</code> means the repo drifted (renamed ids / removed sections) and needs the reconciliation port, not a blind merge. Copy edits flag + suggest keywords only — nothing auto-places. On a cloud-synced workspace, run outputs to a temp copy first, then move in.</p></div>
+      </div>
+    </section>
+
+    <section class="card" id="offpeak" data-cat="optional">
+      <div class="chead" onclick="toggleCard(event,'offpeak')"><span class="caret">▾</span><h2>Off-peak guard</h2><span class="cat optional">Optional</span><span class="spacer"></span><span class="chip st" id="st-offpeak"></span><span class="chip ed" id="ed-offpeak">edited</span></div>
+      <div class="cbody">
+        <p class="desc">Optional. When enabled, scheduled runs skip weekday peak hours — entered in <b>Bali time (WITA, UTC+8)</b>.</p>
+        <label class="chk"><input type="checkbox" id="f_offpeak_en"> Enabled</label>
+        <div class="row" style="margin-top:8px">
+          <div class="field"><label for="f_peak_from">Block from (Bali hour)</label><input type="number" id="f_peak_from" min="0" max="23" placeholder="21"></div>
+          <div class="field"><label for="f_peak_to">Block to (Bali hour)</label><input type="number" id="f_peak_to" min="0" max="23" placeholder="3"></div>
+        </div>
+        <p class="hint" id="utcEcho"></p>
+      </div>
+    </section>
+  </main>
+
+  <aside class="preview">
+    <div class="phead"><b>config.json</b><span class="spacer"></span><span class="pill" id="charCount"></span></div>
+    <pre id="jsonOut"></pre>
+    <div class="valbar" id="valbar"></div>
+  </aside>
+</div>
+
+<div class="modalback" id="modalback"><div class="modalcard"><h3>Unsaved changes</h3><p id="modalMsg">You have unsaved changes. Save before continuing?</p><div class="mbtns"><button class="primary" id="mSave">Save &amp; continue</button><button id="mDiscard">Discard changes</button><button class="ghost" id="mCancel">Cancel</button></div></div></div>
+<div class="toast" id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+const csv=a=>(a||[]).join(", ");
+const uncsv=s=>(s||"").split(",").map(x=>x.trim()).filter(Boolean);
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");}
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),1800);}
+function trimSlash(p){return (p||"").replace(/[\\/]+$/,"");}
+// v2.27 (PT, 2026-12-13): no hard-coded personal paths. The two base folders are typed once
+// (button "Base folders") and kept in this browser's localStorage. Runs live in
+// <projects-root>\26PTU\<project>\photos\runs\<site>-<version>, the library in ...\photos\galleries.
+const SEP="\\";
+var PROJECTS_BASE=trimSlash(localStorage.getItem("ps_projects_base")||"");
+var REPO_BASE_V=trimSlash(localStorage.getItem("ps_repo_base")||"");
+function PB(){return PROJECTS_BASE||"<projects-root>";}
+const REPO_BASE=REPO_BASE_V||"<repos-root>";
+function setBases(){var p=prompt("Projects root folder (the folder that holds 26PTU and 26STU):",PROJECTS_BASE||"");if(p===null)return;var r=prompt("Git repos folder (holds site-kit, noob-district-site, mytaxi-site ...):",REPO_BASE_V||"");if(r===null)return;localStorage.setItem("ps_projects_base",trimSlash(p.trim()));localStorage.setItem("ps_repo_base",trimSlash(r.trim()));alert("Base folders saved in this browser. The page reloads; new default profiles use them (existing profiles keep their paths).");location.reload();}
+function runDir(proj,run){return PB()+SEP+"26PTU"+SEP+proj+SEP+"photos"+SEP+"runs"+SEP+run;}
+function galDir(proj){return PB()+SEP+"26PTU"+SEP+proj+SEP+"photos"+SEP+"galleries";}
+function skillDir(){return PB()+SEP+"26STU"+SEP+"Web"+SEP+"photo-sourcer";}
+function wsFor(name){return runDir("<project-folder>",name);}
+function manualFor(ws){ws=trimSlash(ws||"");if(/[\\/]photos[\\/]runs[\\/][^\\/]+$/.test(ws))return ws.replace(/[\\/]runs[\\/][^\\/]+$/,SEP+"galleries");return ws?ws+SEP+"Manual-Photo-Selection":"";}
+function isRunsLayout(ws){return /[\\/]photos[\\/]runs[\\/][^\\/]+$/.test(trimSlash(ws||""));}
+
+function sheetName(sv){return "photo-sheet-"+(((sv||"sheet")+"").trim())+".html";}
+const NOOB_DEFAULTS={
+  schema_version:"2.06", site:"noob", site_url:"https://noobdistrict.com",
+  version:"v1", branch:"main", extends:"", extra_libraries:[], storage_key:"wps:5a1d94751049", scan_skip_dirs:[],
+  workspace_dir:runDir("NW-Noob-Web","noob-v1"),
+  repo_path:REPO_BASE+SEP+"noob-district-site",
+  repo_owner:"Terraeclat", repo_name:"noob-district-site",
+  repo_remote_url:"https://github.com/Terraeclat/noob-district-site", repo_branch:"main",
+  netlify:{site_url:"https://noobdistrict.netlify.app", admin_url:"https://app.netlify.com/sites/noobdistrict", deploy_hook:""},
+  live_target:"custom",
+  cloudinary_cloud_name:"dp1g58xpa", cloudinary_folder_prefix:"noob", hero_width:1920,
+  env_file:REPO_BASE+SEP+"noob-district-site"+SEP+".env",
+  stack_profile:{framework:"astro", cms:"tinacms", hero_content_file:"content/pages/home.json", hero_component:"src/components/Hero.astro", cloudinary_helper:"src/lib/cloudinary.ts", cloud_image_component:"src/components/CloudImage.astro", admin_path:"/admin", credits_page_path:"src/pages/credits.astro"},
+  credits_page_path:"src/pages/credits.astro",
+  brand_look:"Warm natural light, golden hour. Authentic Indonesian / Southeast Asian furniture: teak, ulin, rattan, reclaimed wood, seagrass. Premium but honest, artisanal. NOT generic Scandinavian/IKEA showrooms, NOT cold or neon-lit, NOT mismatched regions.",
+  providers_enabled:["pexels","pixabay","unsplash"],
+  catalogue:{catalog_base:"", manual_base:galDir("NW-Noob-Web"), catalog_file:"catalog.json"},
+  page_paths:{home:"/", about:"/about", products:"/products", services:"/services", sustainability:"/sustainability"},
+  domain_ruleset:{strip:["artisan","artisanal","workshop","small workshop","hut","shed","cottage","village","family","rural","backyard"], strip_with:"modern furniture factory", reframe:["carving","hand-carving","carpenter","woodworker","sanding","handmade","rustic","traditional","weaving","joinery"], reframe_with:"{term} in a modern furniture factory", append:"modern factory production line", facility:["port","shipping","container","containers","cargo","dock","warehouse","logistics","building","showroom","interior","parquet","corridor","lobby","meeting room","suite"], facility_append:"modern facility", only_apply_to:["factory","factories","factory floor","workshop","worker","workers","craftsman","craftsmen","carpenter","woodworker","manufacturing","production","production line","assembly","inspection","inspector","inspecting","quality control","sourcing","oversight","supervisor","installation","installing","port","shipping","container","containers","cargo","dock","warehouse","logistics","showroom","building","interior","government","healthcare","hospital","parquet","corridor","lobby","meeting room","suite"], except:["product","close-up","closeup","close up","macro","texture","grain","swatch","detail","model","headshot","portrait","co-founder","cofounder"], synonyms:{teak:"wood",ulin:"wood",rattan:"wicker",showroom:"interior",workshop:"factory"}, taxonomy:["furniture","wood","wicker","interior","factory","port","people","product"]},
+  rescan:{mode:"manual", auto_cadence_cron:"0 6 * * 1", merge_inventory:"inventory.json", lock_file:"image-slots.lock.json"},
+  contact_sheet:runDir("NW-Noob-Web","noob-v1")+SEP+sheetName("noob"),
+  offpeak_guard_utc:{enabled:false, block_weekday_hours:[13,19], display_tz:"Asia/Makassar (Bali, UTC+8)"}
+};
+
+const MYTRIP_DEFAULTS={
+  schema_version:"2.06", site:"MyTrip", site_url:"https://mytrip.global",
+  version:"v1", branch:"main", extends:"", extra_libraries:[],
+  workspace_dir:runDir("MT-MyTrip","mytrip-v1"),
+  repo_path:REPO_BASE+SEP+"mytaxi-site",
+  repo_owner:"Terraeclat", repo_name:"mytaxi-site",
+  repo_remote_url:"https://github.com/Terraeclat/mytaxi-site", repo_branch:"main",
+  netlify:{site_url:"https://mytripglobal.netlify.app/", admin_url:"https://app.netlify.com/sites/mytripglobal", deploy_hook:""},
+  live_target:"netlify",
+  cloudinary_cloud_name:"dp1g58xpa", cloudinary_folder_prefix:"mytrip", hero_width:1920,
+  env_file:REPO_BASE+SEP+"mytaxi-site"+SEP+".env",
+  stack_profile:{framework:"astro", cms:"tinacms (single content/content.json; images in src/config/images.ts)", hero_content_file:"", hero_component:"src/components/Hero.astro", cloudinary_helper:"src/lib/cloudinary.ts", cloud_image_component:"src/components/SmartImage.astro", admin_path:"/admin", credits_page_path:"src/pages/credits.astro", image_config:"src/config/images.ts"},
+  credits_page_path:"src/pages/credits.astro",
+  brand_look:"Authentic Indonesian / Southeast Asian urban mobility: licensed taxis, ride-hailing, city streets at golden hour or dusk, real drivers and passengers, QRIS / e-wallet payments, Jakarta skyline. Warm, professional, real. Must sit well on navy #0B1F3A + amber #F5B301. NOT generic Western rideshare stock, NOT staged/corporate, NOT furniture.",
+  providers_enabled:["pexels","pixabay","unsplash"],
+  catalogue:{catalog_base:"", manual_base:galDir("MT-MyTrip"), catalog_file:"catalog.json"},
+  page_paths:{home:"/", about:"/about", products:"/products", services:"/services", sustainability:"/sustainability"},
+  domain_ruleset:{strip:[], strip_with:"", reframe:[], reframe_with:"{term}", append:"", facility:[], facility_append:"", only_apply_to:[], except:["product","close-up","closeup","macro","texture","logo","icon","mockup"], synonyms:{}, taxonomy:["taxi","ride-hailing","mobility","driver","payment","city","street","skyline"]},
+  rescan:{mode:"manual", auto_cadence_cron:"0 6 * * 1", merge_inventory:"inventory.json", lock_file:"image-slots.lock.json"},
+  contact_sheet:runDir("MT-MyTrip","mytrip-v1")+SEP+sheetName("MyTrip"),
+  offpeak_guard_utc:{enabled:false, block_weekday_hours:[13,19], display_tz:"Asia/Makassar (Bali, UTC+8)"}
+};
+// Default profiles per the PT convention (one run per site version, one library per project).
+function extendP(base,over){var o=structuredClone(base);Object.keys(over).forEach(function(k){o[k]=over[k];});return o;}
+const NOOB_V2_DEFAULTS=extendP(NOOB_DEFAULTS,{
+  version:"v2", branch:"v2", repo_branch:"v2", extends:"noob-v1", storage_key:"",
+  workspace_dir:runDir("NW-Noob-Web","noob-v2"),
+  contact_sheet:runDir("NW-Noob-Web","noob-v2")+SEP+sheetName("noob-v2"),
+  live_target:"netlify",
+  netlify:{site_url:"https://v2--noobdistrict.netlify.app", admin_url:"https://app.netlify.com/sites/noobdistrict", deploy_hook:""},
+  cloudinary_folder_prefix:"noob/v2",
+  extra_libraries:[]
+});
+const MYTRIP_V3_DEFAULTS=extendP(MYTRIP_DEFAULTS,{
+  site:"MyTrip", version:"v3", branch:"v3", repo_branch:"v3", extends:"",
+  workspace_dir:runDir("MT-MyTrip","mytrip-v3"),
+  contact_sheet:runDir("MT-MyTrip","mytrip-v3")+SEP+sheetName("mytrip-v3"),
+  cloudinary_folder_prefix:"mytripV2", storage_key:"wps:5215a49f9091", scan_skip_dirs:["design"], live_target:"custom", site_url:"https://mytrip.global",
+  stack_profile:{framework:"astro", cms:"tinacms (content/pages/*.json; images as Cloudinary public ids)", hero_content_file:"content/pages/home.json", hero_component:"src/components/Hero.astro", cloudinary_helper:"src/lib/img.ts", cloud_image_component:"src/components/CloudImage.astro", admin_path:"/admin", credits_page_path:"src/pages/credits.astro", image_config:""},
+  page_paths:{home:"/", about:"/about", "for-riders":"/for-riders", "for-operators":"/for-operators", partners:"/partners", "partners-benefits":"/partners/benefits", "partners-pricing":"/partners/pricing", "partners-contact":"/partners/contact", contact:"/contact", terms:"/terms"}
+});
+const MOBA_V2_DEFAULTS=extendP(NOOB_DEFAULTS,{
+  site:"moba", site_url:"https://moba-sausages-preview.netlify.app", version:"v2", branch:"v2", repo_branch:"v2", extends:"",
+  workspace_dir:runDir("MW-MOBA-Web","moba-v2"),
+  repo_path:REPO_BASE+SEP+"moba-preview", repo_owner:"Terraeclat", repo_name:"moba-preview", repo_remote_url:"https://github.com/Terraeclat/moba-preview",
+  live_target:"netlify", netlify:{site_url:"https://moba-sausages-preview.netlify.app", admin_url:"", deploy_hook:""},
+  cloudinary_folder_prefix:"moba", env_file:REPO_BASE+SEP+"moba-preview"+SEP+".env",
+  stack_profile:{framework:"astro", cms:"tinacms (content/pages/*.json + content/photo-slots.json)", hero_content_file:"content/pages/home.json", hero_component:"", cloudinary_helper:"", cloud_image_component:"", admin_path:"/admin", credits_page_path:"", image_config:""},
+  storage_key:"wps:74233dd4ac8e", scan_skip_dirs:["legacy-static"],
+  credits_page_path:"",
+  brand_look:"Light deli look: warm natural daylight, clean wooden boards and white plates, honest handmade Bali sausage kitchen. MOBA's own photos only for named products (never stock). Real food, real hands, no cold or neon light, no heavy filters, no other brands' logos.",
+  providers_enabled:[],
+  catalogue:{catalog_base:"", manual_base:galDir("MW-MOBA-Web"), catalog_file:"catalog.json"},
+  page_paths:{home:"/", products:"/#menu"},
+  domain_ruleset:{strip:[], strip_with:"", reframe:[], reframe_with:"{term}", append:"", facility:[], facility_append:"", only_apply_to:[], except:[], synonyms:{}, taxonomy:["sausage","deli","food","kitchen"]},
+  contact_sheet:runDir("MW-MOBA-Web","moba-v2")+SEP+"contact-sheet.html"
+});
+const HEKP_V1_DEFAULTS=extendP(NOOB_DEFAULTS,{
+  storage_key:"wps:6f5ff5698e33", scan_skip_dirs:[],
+  site:"hekp", site_url:"https://hekp-preview.netlify.app", version:"v1", branch:"main", repo_branch:"main", extends:"",
+  workspace_dir:runDir("HEKP-Honey-Elio-Kreative-Parenting","hekp-v1"),
+  repo_path:REPO_BASE+SEP+"hekp-site", repo_owner:"Terraeclat", repo_name:"hekp-site", repo_remote_url:"https://github.com/Terraeclat/hekp-site",
+  live_target:"netlify", netlify:{site_url:"https://hekp-preview.netlify.app", admin_url:"https://app.netlify.com/projects/hekp-preview", deploy_hook:""},
+  cloudinary_folder_prefix:"hekp", env_file:REPO_BASE+SEP+"hekp-site"+SEP+".env",
+  stack_profile:{framework:"astro", cms:"tinacms", hero_content_file:"", hero_component:"src/pages/index.astro", cloudinary_helper:"", cloud_image_component:"", admin_path:"/admin", credits_page_path:"src/pages/credits.astro", image_config:"src/data/photos.ts"},
+  brand_look:"Warm, calm, everyday family life in soft natural daylight. Real-looking parents (mums and dads, diverse), babies and kids at home, outdoors, cooking, travelling. Reassuring and honest, not glossy. NOT clinical or medical imagery, NOT staged stock grins, NOT a recognisable child's face as a hero image.",
+  providers_enabled:["pexels","pixabay"],
+  catalogue:{catalog_base:"", manual_base:galDir("HEKP-Honey-Elio-Kreative-Parenting"), catalog_file:"catalog.json"},
+  page_paths:{home:"/", articles:"/articles", credits:"/credits"},
+  domain_ruleset:{strip:[], strip_with:"", reframe:[], reframe_with:"{term}", append:"", facility:[], facility_append:"", only_apply_to:[], except:["product","close-up","closeup","macro","texture","logo","icon","mockup"], synonyms:{}, taxonomy:["parenting","baby","family","kids"]},
+  contact_sheet:runDir("HEKP-Honey-Elio-Kreative-Parenting","hekp-v1")+SEP+"contact-sheet.html"
+});
+const PT_DEFAULT_PROFILES={"noob-v1":NOOB_DEFAULTS,"noob-v2":NOOB_V2_DEFAULTS,"mytrip-v3":MYTRIP_V3_DEFAULTS,"moba-v2":MOBA_V2_DEFAULTS,"hekp-v1":HEKP_V1_DEFAULTS};
+// extends: fields left empty in a child profile are filled from its base profile (typed once).
+function resolveExtends(c){if(!c||!c.extends||!STORE||!STORE.profiles[c.extends]||c.extends===STORE.active)return c;var b=STORE.profiles[c.extends];var o=structuredClone(c);var OWN={storage_key:1,workspace_dir:1,contact_sheet:1,version:1,branch:1,repo_branch:1,extends:1,site:1};Object.keys(b).forEach(function(k){if(OWN[k])return;var v=o[k];var empty=(v===undefined||v===null||v===""||(Array.isArray(v)&&!v.length));if(empty)o[k]=structuredClone(b[k]);});return o;}
+
+const SECTIONS=[
+ {id:'workspace',keys:['workspace_dir','contact_sheet','catalogue','version','extends','extra_libraries'],req:['workspace_dir']},
+ {id:'site',keys:['site','site_url'],req:['site','site_url']},
+ {id:'repo',keys:['repo_path','repo_owner','repo_name','repo_remote_url','repo_branch','branch'],req:['repo_path']},
+ {id:'netlify',keys:['netlify','live_target'],req:[]},
+ {id:'cloudinary',keys:['cloudinary_cloud_name','cloudinary_folder_prefix','hero_width','env_file'],req:[]},
+ {id:'stack',keys:['stack_profile','credits_page_path'],req:[]},
+ {id:'brand',keys:['brand_look'],req:[]},
+ {id:'ruleset',keys:['domain_ruleset'],req:[]},
+ {id:'providers',keys:['providers_enabled'],req:[]},
+ {id:'pages',keys:['page_paths'],req:[]},
+ {id:'rescan',keys:['rescan'],req:[]},
+ {id:'offpeak',keys:['offpeak_guard_utc'],req:[]},
+];
+
+// ---- dynamic rows ----
+function addPageRow(k="",v=""){const w=$("pageRows");const d=document.createElement("div");d.className="kvrow";d.innerHTML=`<input type="text" placeholder="page name" value="${esc(k)}"><input type="text" placeholder="/url-path" value="${esc(v)}"><button class="small" type="button">✕</button>`;d.querySelector("button").onclick=()=>{d.remove();render();};d.querySelectorAll("input").forEach(i=>i.oninput=render);w.appendChild(d);}
+function addSynRow(k="",v=""){const w=$("synRows");const d=document.createElement("div");d.className="kvrow";d.innerHTML=`<input type="text" placeholder="term" value="${esc(k)}"><input type="text" placeholder="→ token" value="${esc(v)}"><button class="small" type="button">✕</button>`;d.querySelector("button").onclick=()=>{d.remove();render();};d.querySelectorAll("input").forEach(i=>i.oninput=render);w.appendChild(d);}
+function readRows(id){return [...$(id).children].map(r=>{const [a,b]=r.querySelectorAll("input");return [a.value.trim(),b.value.trim()];}).filter(p=>p[0]);}
+
+// ---- folder/file pickers ----
+async function pickFolder(id){try{if(window.showDirectoryPicker){const h=await window.showDirectoryPicker();hintName(id,h.name);return;}}catch(e){if(e&&e.name==='AbortError')return;}legacyPick(id,true);}
+async function pickFile(id){try{if(window.showOpenFilePicker){const [h]=await window.showOpenFilePicker();hintName(id,h.name);return;}}catch(e){if(e&&e.name==='AbortError')return;}legacyPick(id,false);}
+function legacyPick(id,dir){const i=document.createElement("input");i.type="file";if(dir)i.webkitdirectory=true;i.onchange=()=>{const f=i.files[0];if(!f)return;const nm=dir?(f.webkitRelativePath||f.name).split("/")[0]:f.name;hintName(id,nm);};i.click();}
+function hintName(id,name){const el=$(id);if(id==='f_repo_path'){el.value=REPO_BASE+SEP+name;}else{var _cur=trimSlash(el.value);if(!_cur){el.value=name;}else if(!_cur.endsWith(name)){var _p=_cur.split(/[\\/]/);_p[_p.length-1]=name;el.value=_p.join(SEP);}}el.classList.add("invalid");toast('Folder "'+name+'" captured — confirm the full absolute path');if(id==='f_workspace'&&STORE){STORE.provisioned[STORE.active]=false;}render();}
+
+// ---- Bali <-> UTC ----
+function baliToUtc(h){return ((parseInt(h||"0",10)-8)%24+24)%24;}
+function utcToBali(h){return ((parseInt(h||"0",10)+8)%24+24)%24;}
+
+// ---- gather / apply ----
+function gather(){
+  const providers=[...document.querySelectorAll("#provWrap input:checked")].map(c=>c.value);
+  const pages=Object.fromEntries(readRows("pageRows"));
+  const syn=Object.fromEntries(readRows("synRows"));
+  const ws=$("f_workspace").value.trim();
+  const owner=$("f_repo_owner").value.trim(), rname=$("f_repo_name").value.trim()||$("f_site").value.trim();
+  const remote=(owner&&rname)?("https://github.com/"+owner+"/"+rname):"";
+  const cs=ws?trimSlash(ws)+SEP+sheetName($("f_site").value.trim()||STORE.active):"";
+  const manual=manualFor(ws);
+  const mode=(document.querySelector('input[name=rescanmode]:checked')||{}).value||"manual";
+  const live=(document.querySelector('input[name=livetarget]:checked')||{}).value||"netlify";
+  return {
+    schema_version:"2.06",
+    site:$("f_site").value.trim(),
+    site_url:$("f_site_url").value.trim(),
+    workspace_dir:ws,
+    version:($("f_version")?$("f_version").value.trim():""),
+    extends:($("f_extends")?$("f_extends").value.trim():""),
+    extra_libraries:($("f_extra_libs")?$("f_extra_libs").value.split(/\n|;/).map(function(x){return x.trim();}).filter(Boolean):[]),
+    branch:$("f_repo_branch").value.trim()||"main",
+    storage_key:((STORE&&STORE.profiles[STORE.active]&&STORE.profiles[STORE.active].storage_key)||""),
+    scan_skip_dirs:((STORE&&STORE.profiles[STORE.active]&&STORE.profiles[STORE.active].scan_skip_dirs)||[]),
+    repo_path:$("f_repo_path").value.trim(),
+    repo_owner:owner, repo_name:rname, repo_remote_url:remote, repo_branch:$("f_repo_branch").value.trim()||"main",
+    netlify:{site_url:$("f_nl_site").value.trim(), admin_url:$("f_nl_admin").value.trim(), deploy_hook:$("f_nl_hook").value.trim()},
+    live_target:live,
+    cloudinary_cloud_name:$("f_cloud").value.trim(), cloudinary_folder_prefix:$("f_prefix").value.trim(), hero_width:parseInt($("f_herow").value||"1920",10), env_file:$("f_env").value.trim(),
+    stack_profile:{framework:$("f_framework").value, cms:$("f_cms").value, hero_content_file:$("f_hero_file").value.trim(), hero_component:$("f_hero_comp").value.trim(), cloudinary_helper:$("f_cld_helper").value.trim(), cloud_image_component:$("f_cld_comp").value.trim(), admin_path:$("f_admin").value.trim(), credits_page_path:$("f_credits").value.trim(), image_config:$("f_image_config").value.trim()},
+    credits_page_path:$("f_credits").value.trim(),
+    brand_look:$("f_brand").value.trim(),
+    providers_enabled:providers,
+    catalogue:{catalog_base:"", manual_base:manual, catalog_file:"catalog.json"},
+    page_paths:pages,
+    domain_ruleset:{strip:uncsv($("r_strip").value), strip_with:$("r_strip_with").value.trim(), reframe:uncsv($("r_reframe").value), reframe_with:$("r_reframe_with").value.trim(), append:$("r_append").value.trim(), facility:uncsv($("r_facility").value), facility_append:$("r_facility_append").value.trim(), only_apply_to:uncsv($("r_only").value), except:uncsv($("r_except").value), synonyms:syn, taxonomy:uncsv($("r_taxonomy").value)},
+    rescan:{mode:mode, auto_cadence_cron:$("f_cadence").value, merge_inventory:$("f_rescan_inv").value.trim()||"inventory.json", lock_file:$("f_rescan_lock").value.trim()||"image-slots.lock.json"},
+    contact_sheet:cs,
+    offpeak_guard_utc:{enabled:$("f_offpeak_en").checked, block_weekday_hours:[baliToUtc($("f_peak_from").value||"21"), baliToUtc($("f_peak_to").value||"3")], display_tz:"Asia/Makassar (Bali, UTC+8)"}
+  };
+}
+function setSel(id,v){const el=$(id);[...el.options].forEach(o=>{if(o.value===v||o.text===v)el.value=o.value;});}
+function setRadio(name,v){document.querySelectorAll(`input[name=${name}]`).forEach(r=>r.checked=(r.value===v));}
+function apply(c){
+  c=resolveExtends(c);
+  if($("f_version"))$("f_version").value=c.version||""; if($("f_extends"))$("f_extends").value=c.extends||""; if($("f_extra_libs"))$("f_extra_libs").value=(c.extra_libraries||[]).join("\n");
+  $("f_site").value=c.site||""; $("f_site_url").value=c.site_url||"";
+  $("f_workspace").value=c.workspace_dir||"";
+  $("f_repo_path").value=c.repo_path||""; $("f_repo_owner").value=c.repo_owner||""; $("f_repo_name").value=c.repo_name||c.site||""; $("f_repo_branch").value=c.repo_branch||c.branch||"main";
+  const nl=c.netlify||{}; $("f_nl_site").value=nl.site_url||""; $("f_nl_admin").value=nl.admin_url||""; $("f_nl_hook").value=nl.deploy_hook||"";
+  setRadio("livetarget", c.live_target||"netlify");
+  $("f_cloud").value=c.cloudinary_cloud_name||""; $("f_prefix").value=c.cloudinary_folder_prefix||""; $("f_herow").value=c.hero_width||1920; $("f_env").value=c.env_file||"";
+  const sp=c.stack_profile||{}; setSel("f_framework",sp.framework||"astro"); setSel("f_cms",sp.cms||"tinacms");
+  $("f_hero_file").value=sp.hero_content_file||""; $("f_hero_comp").value=sp.hero_component||""; $("f_cld_helper").value=sp.cloudinary_helper||""; $("f_cld_comp").value=sp.cloud_image_component||""; $("f_admin").value=sp.admin_path||"/admin"; $("f_credits").value=sp.credits_page_path||c.credits_page_path||""; $("f_image_config").value=sp.image_config||"";
+  $("f_brand").value=c.brand_look||"";
+  const pe=c.providers_enabled||[]; document.querySelectorAll("#provWrap input").forEach(x=>x.checked=pe.includes(x.value));
+  $("pageRows").innerHTML=""; Object.entries(c.page_paths||{}).forEach(([k,v])=>addPageRow(k,v)); if(!Object.keys(c.page_paths||{}).length)addPageRow();
+  const r=c.domain_ruleset||{};
+  $("r_strip").value=csv(r.strip); $("r_strip_with").value=r.strip_with||""; $("r_reframe").value=csv(r.reframe); $("r_reframe_with").value=r.reframe_with||""; $("r_append").value=r.append||""; $("r_facility").value=csv(r.facility); $("r_facility_append").value=r.facility_append||""; $("r_only").value=csv(r.only_apply_to); $("r_except").value=csv(r.except); $("r_taxonomy").value=csv(r.taxonomy);
+  $("synRows").innerHTML=""; Object.entries(r.synonyms||{}).forEach(([k,v])=>addSynRow(k,v));
+  const rs=c.rescan||{}; setRadio("rescanmode",rs.mode||"manual"); $("f_rescan_inv").value=rs.merge_inventory||"inventory.json"; $("f_rescan_lock").value=rs.lock_file||"image-slots.lock.json"; setSel("f_cadence",rs.auto_cadence_cron||"0 6 * * 1");
+  const og=c.offpeak_guard_utc||{}; $("f_offpeak_en").checked=!!og.enabled; const bh=og.block_weekday_hours||[13,19]; $("f_peak_from").value=utcToBali(bh[0]); $("f_peak_to").value=utcToBali(bh[1]);
+  normAutoFlags(); syncModeUI(); render();
+}
+// ---- validation / derived echoes ----
+function validate(c){
+  const errs=[];
+  if(!c.workspace_dir)errs.push("Workspace folder");
+  if(!c.site)errs.push("Site key");
+  if(!c.site_url)errs.push("Primary live URL");
+  if(!c.repo_path)errs.push("Repo local path");
+  document.querySelectorAll("[data-req]").forEach(el=>{el.classList.toggle("invalid",!el.value.trim());});
+  return errs;
+}
+function liveUrl(c){return (c.live_target==='custom')?(c.site_url||""):((c.netlify&&c.netlify.site_url)||"");}
+function buildCmd(){const c=gather();const repo=c.repo_path||"<repo-path>";const ws=trimSlash(c.workspace_dir||"<workspace>");const skill=skillDir();const cfg=ws+SEP+"config-"+STORE.active+".json";const inv=ws+SEP+(c.rescan.merge_inventory||"inventory.json");const bak=inv.replace(/\.json$/,"")+".bak-"+(new Date().toISOString().slice(0,10))+".json";const backup='copy /Y "'+inv+'" "'+bak+'"';const py='python "'+skill+SEP+"scripts"+SEP+"scan_repo.py\" --repo \""+repo+"\" --config \""+cfg+"\" --merge \""+inv+"\" --lock \""+ws+SEP+(c.rescan.lock_file||"image-slots.lock.json")+"\" --regen-sheet \""+ws+SEP+sheetName(STORE.active)+"\" --manifest \""+ws+SEP+"manifest.json\"";const cmd=backup+"\n"+py;$("rescanCmd").textContent=cmd;return cmd;}
+function csUrl(c){let u=((c&&c.contact_sheet)||"").trim();if(!u)return "";if(/^(https?|file):/i.test(u))return u;return "file:///"+u.replace(/\\/g,"/").replace(/^\/+/,"");}
+function updateCsLink(c){const a=$("csLink");if(!a)return;const u=csUrl(c);a.href=u||"#";a.classList.toggle("disabled",!u);}
+function updateEchoes(c){$("f_repo_remote").value=c.repo_remote_url; $("f_contact_derived").value=c.contact_sheet||""; $("f_nl_custom").value=c.site_url||""; $("liveEff").textContent="Contact-sheet live links currently use: "+(liveUrl(c)||"—"); const on=c.offpeak_guard_utc.enabled; $("utcEcho").textContent=on?("= "+c.offpeak_guard_utc.block_weekday_hours[0]+":00–"+c.offpeak_guard_utc.block_weekday_hours[1]+":00 UTC (weekday)"):"Disabled.";}
+
+// ---- dirty / save gating ----
+function curJSON(){return JSON.stringify(gather());}
+function isDirty(){return curJSON()!==((STORE&&STORE.saved&&STORE.saved[STORE.active])||"");}
+function canSave(){if(fsOK())return !!(STORE&&STORE.provisioned&&STORE.provisioned[STORE.active]);return !!$("f_workspace").value.trim();}
+function updateDirtyUI(){$("globEdited").classList.toggle('on',isDirty());const sb=$("saveBtn");sb.disabled=!canSave();sb.title=canSave()?"":"Create / link the workspace folder first";}
+function subset(o,keys){const r={};keys.forEach(k=>r[k]=o[k]);return JSON.stringify(r);}
+const MIN={workspace:c=>!!c.workspace_dir,site:c=>!!(c.site&&c.site_url),repo:c=>!!c.repo_path,netlify:c=>!!((c.netlify&&c.netlify.site_url)||c.site_url),cloudinary:c=>!!(c.cloudinary_cloud_name&&c.cloudinary_folder_prefix),stack:c=>!!(c.stack_profile&&(c.stack_profile.hero_content_file||c.stack_profile.image_config)),brand:c=>!!(c.brand_look&&c.brand_look.trim()),ruleset:c=>true,providers:c=>(c.providers_enabled||[]).length>0,pages:c=>Object.keys(c.page_paths||{}).length>0,rescan:c=>!!(c.rescan&&c.rescan.merge_inventory),offpeak:c=>true};
+function updateStatuses(c){
+  const sv=(STORE&&STORE.saved&&STORE.saved[STORE.active])?JSON.parse(STORE.saved[STORE.active]):null;
+  SECTIONS.forEach(s=>{
+    const st=$("st-"+s.id),ed=$("ed-"+s.id),nav=document.querySelector('nav.side a[href="#'+s.id+'"]');
+    const min=MIN[s.id]?MIN[s.id](c):true; let cls,txt;
+    if(s.req.length){cls=min?'ok':'bad';txt=min?'complete':'needs input';}
+    else{cls=min?'ok':'opt';txt=min?'minimum met':'optional';}
+    st.className='chip st '+cls;st.textContent=txt;
+    if(nav){nav.classList.remove('ok','bad');if(cls==='ok')nav.classList.add('ok');else if(cls==='bad')nav.classList.add('bad');}
+    const edd=!sv?true:(subset(c,s.keys)!==subset(sv,s.keys));
+    ed.classList.toggle('on',edd);
+  });
+}
+function render(){
+  const c=gather();
+  updateEchoes(c);
+  const js=JSON.stringify(c,null,2);
+  $("jsonOut").textContent=js;$("charCount").textContent=js.length+" chars";
+  $("siteBadge").textContent=(STORE&&STORE.active)||c.site||"—";
+  const errs=validate(c);const vb=$("valbar");
+  if(errs.length){vb.className="valbar err";vb.textContent="Incomplete: "+errs.join(", ");}else{vb.className="valbar ok";vb.textContent="✓ Valid";}
+  buildCmd();updateCsLink(c);
+  if(STORE){STORE.profiles[STORE.active]=c;saveStore();updateDirtyUI();updateStatuses(c);updateWsState();}
+}
+function syncModeUI(){const auto=(document.querySelector('input[name=rescanmode]:checked')||{}).value==="auto";$("cadenceField").style.display=auto?"":"none";}
+function deriveManual(){const ws=$("f_workspace").value.trim();if(!ws){alert("Set the workspace folder first.");return;}toast("Library = "+manualFor(ws)+" (auto)");render();}
+function copyInitReq(silent){const ws=$("f_workspace").value.trim()||wsFor($("f_site").value.trim()||"my-site");const msg='Create the photo-search workspace folder "'+ws+'" (and the project photos\\galleries folder), and connect it so you can read and write there.';navigator.clipboard.writeText(msg).then(()=>{if(!silent)toast("Folder-init request copied — paste to Claude");});}
+
+// ---- collapsible ----
+function toggleCard(ev,id){const tag=(ev.target.tagName||"");if(/^(BUTTON|INPUT|SELECT|A|TEXTAREA|LABEL)$/.test(tag))return;$(id).classList.toggle("collapsed");}
+
+// ---- unsaved-change modal ----
+function confirmUnsaved(){
+  return new Promise(res=>{
+    if(!isDirty()){res('proceed');return;}
+    $("modalMsg").textContent='You have unsaved changes to "'+STORE.active+'". Save before continuing?';
+    const mb=$("modalback");mb.classList.add('on');
+    const save=$("mSave"),disc=$("mDiscard"),can=$("mCancel");
+    save.disabled=!canSave();save.title=canSave()?"":"Confirm the workspace folder first";
+    const done=()=>{mb.classList.remove('on');save.onclick=disc.onclick=can.onclick=null;};
+    save.onclick=async()=>{if(!canSave()){alert("Create / link the workspace folder first.");return;}await doSave();done();res('proceed');};
+    disc.onclick=()=>{const s=STORE.saved[STORE.active];if(s)apply(JSON.parse(s));done();res('proceed');};
+    can.onclick=()=>{done();res('cancel');};
+  });
+}
+function guardThen(fn){confirmUnsaved().then(r=>{if(r!=='cancel')fn();});}
+
+// ---- workspace folder create/link (File System Access API) ----
+function fsOK(){return typeof window!=='undefined' && 'showDirectoryPicker' in window;}
+const IDB_DB="wps_fs",IDB_ST="handles";
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open(IDB_DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(IDB_ST);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+async function idbSet(k,v){const db=await idb();return new Promise((res,rej)=>{const tx=db.transaction(IDB_ST,"readwrite");tx.objectStore(IDB_ST).put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);});}
+async function idbGet(k){const db=await idb();return new Promise((res,rej)=>{const tx=db.transaction(IDB_ST,"readonly");const rq=tx.objectStore(IDB_ST).get(k);rq.onsuccess=()=>res(rq.result||null);rq.onerror=()=>rej(rq.error);});}
+async function ensurePerm(h){const o={mode:"readwrite"};if((await h.queryPermission(o))==="granted")return true;return (await h.requestPermission(o))==="granted";}
+async function writeFile(dir,name,text){const fh=await dir.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(text);await w.close();}
+async function fileExists(dir,name){try{await dir.getFileHandle(name,{create:false});return true;}catch(e){return false;}}
+function placeholderSheet(name){return '<!doctype html><meta charset="utf-8"><title>Photo sheet — '+esc(name)+'</title><body style="font-family:sans-serif;background:#0f1115;color:#e7e9ee;padding:40px"><h1>Photo sheet — '+esc(name)+' (placeholder)</h1><p>Run the photo pipeline scan for this workspace to generate the real sheet — it overwrites this file.</p></body>';}
+async function createWorkspace(){
+  if(!fsOK()){copyInitReq();alert("This browser can't create folders. The folder-init request was copied — paste it to Claude, or use Chrome / Edge.");return;}
+  try{
+    const parent=await window.showDirectoryPicker({mode:"readwrite"});
+    // folder name comes from THIS profile's workspace_dir (not the site field) so a new
+    // profile never targets another repo's folder. Fall back to Repo-<Name> only if blank.
+    const wd=$("f_workspace").value.trim();
+    const folder = wd ? wd.replace(/[\\/]+$/,"").split(/[\\/]/).filter(Boolean).pop() : repoFolder($("f_site").value.trim()||STORE.active);
+    // Guard: if the folder already exists and holds ANOTHER profile's config, confirm before writing.
+    let existed=false, foreign=null;
+    try{ const ex=await parent.getDirectoryHandle(folder,{create:false}); existed=true;
+      for await (const [nm,h] of ex.entries()){ if(h.kind==='file' && /^config-.+\.json$/i.test(nm) && nm.toLowerCase()!==("config-"+STORE.active+".json").toLowerCase()){ foreign=nm; break; } }
+    }catch(_e){ existed=false; }
+    if(foreign && !confirm('The folder "'+folder+'" already contains '+foreign+' — it looks like it belongs to a DIFFERENT repo profile. Writing here could overwrite that setup. Continue anyway?')) return;
+    const dir=await parent.getDirectoryHandle(folder,{create:true});
+    if(!isRunsLayout(gather().workspace_dir)) await dir.getDirectoryHandle("Manual-Photo-Selection",{create:true});
+    await writeFile(dir,"config-"+STORE.active+".json",JSON.stringify(gather(),null,2));
+    if(!(await fileExists(dir,sheetName(STORE.active))))await writeFile(dir,sheetName(STORE.active),placeholderSheet(STORE.active));
+    await idbSet("ws:"+STORE.active,dir);
+    STORE.provisioned[STORE.active]=true;STORE.saved[STORE.active]=JSON.stringify(gather());saveStore();
+    render();toast('Workspace "'+folder+'" '+(existed?'linked':'created')+' — Save now writes here');
+  }catch(e){if(e&&e.name==='AbortError')return;alert("Couldn't create the workspace: "+e.message);}
+}
+async function saveToFolder(){
+  const wd=$("f_workspace").value.trim()||"(workspace folder not set)";
+  const dir=await idbGet("ws:"+STORE.active);
+  if(!dir) return {ok:false, msg:'No folder is linked for profile "'+STORE.active+'" yet.\n\nClick "Create / link workspace folder & files" (Repo workspace section) to link:\n'+wd+'\n\nthen Save again.'};
+  if(wsBase() && dir.name!==wsBase() && !confirm('The linked folder is "'+dir.name+'" but profile '+STORE.active+' expects "'+wsBase()+'". Save here anyway?')) return {ok:false, msg:'Save cancelled — re-link the correct folder via Create / link.'};
+  try{
+    if(!(await ensurePerm(dir))) return {ok:false, msg:'Write permission to the workspace folder was denied:\n'+wd+'\n\nRe-link it via "Create / link workspace folder & files".'};
+    const name="config-"+STORE.active+".json";
+    await writeFile(dir,name,JSON.stringify(gather(),null,2));
+    return {ok:true};
+  }catch(e){
+    if(fsOK() && confirm('Could not write to the linked workspace folder — it may have moved, been re-synced, or lost permission:\n\n'+wd+'\n\nRe-select that folder now to re-link and save?')){
+      try{
+        const nd=await window.showDirectoryPicker({mode:'readwrite'});
+        await idbSet("ws:"+STORE.active, nd);
+        await writeFile(nd,"config-"+STORE.active+".json",JSON.stringify(gather(),null,2));
+        STORE.provisioned[STORE.active]=true; saveStore();
+        return {ok:true, relinked:true};
+      }catch(e2){ if(e2&&e2.name==='AbortError') return {ok:false, msg:'Re-link cancelled — nothing was saved.'}; return {ok:false, msg:'Re-link failed writing to the workspace:\n'+e2.message}; }
+    }
+    return {ok:false, msg:'Folder save failed writing to:\n'+wd+'\n\n'+e.message+'\n\nThe folder may have moved or lost permission — re-link it via "Create / link workspace folder & files".'};
+  }
+}
+function updateWsState(){const el=$("wsState");if(!el)return;const p=!!(STORE&&STORE.provisioned&&STORE.provisioned[STORE.active]);el.textContent=p?"Linked ✓ — Save writes here":(fsOK()?"Not linked":"Download mode (no folder access)");el.style.color=p?"var(--good)":"var(--muted)";const w=$("fsWarn");if(w)w.style.display=fsOK()?"none":"";}
+
+// ---- profiles ----
+const STORE_KEY="wps_store_v204";
+let STORE=null;
+function loadStore(){try{return JSON.parse(localStorage.getItem(STORE_KEY));}catch(e){return null;}}
+function saveStore(){try{localStorage.setItem(STORE_KEY,JSON.stringify(STORE));}catch(e){}}
+function profileNames(){return Object.keys(STORE.profiles);}
+function refreshProfileSel(){const sel=$("profileSel");if(!sel)return;sel.innerHTML=profileNames().map(n=>`<option${n===STORE.active?" selected":""}>${esc(n)}</option>`).join("");sel.dataset.prev=STORE.active;}
+function loadProfile(name){STORE.active=name;saveStore();apply(STORE.profiles[name]);refreshProfileSel();}
+function newProfile(){guardThen(()=>{const n=(prompt("Name this repo profile (e.g. taxi):")||"").trim();if(!n)return;if(STORE.profiles[n]&&!confirm('"'+n+'" exists — overwrite?'))return;const base=structuredClone(NOOB_DEFAULTS);base.site=n;base.repo_name=n;base.repo_path=REPO_BASE+SEP+n;base.repo_owner="";base.repo_remote_url="";const ws=wsFor(n);base.workspace_dir=ws;base.contact_sheet=ws+SEP+sheetName(n);base.catalogue={catalog_base:"",manual_base:manualFor(ws),catalog_file:"catalog.json"};base.live_target="netlify";base.netlify={site_url:"",admin_url:"",deploy_hook:""};base.cloudinary_cloud_name="";base.cloudinary_folder_prefix=n;base.site_url="";base.env_file="";base.netlify={site_url:"",admin_url:"",deploy_hook:""};STORE.profiles[n]=base;STORE.provisioned[n]=false;STORE.active=n;saveStore();apply(base);refreshProfileSel();toast('Created "'+n+'" — workspace '+ws);});}
+function dupAsBranch(){guardThen(()=>{var br=(prompt('Git branch to track (e.g. v2):')||'').trim();if(!br)return;var n=(prompt('New profile name:',STORE.active+'-'+br)||'').trim();if(!n)return;if(STORE.profiles[n]&&!confirm(n+' already exists — overwrite?'))return;var base=gather();var ws=trimSlash(base.workspace_dir||"").replace(/[^\\/]+$/,n);if(!isRunsLayout(ws))ws=wsFor(n);base.extends=STORE.active;base.version=br;base.branch=br;base.site=n;base.repo_branch=br;base.workspace_dir=ws;base.contact_sheet=ws+SEP+sheetName(n);base.catalogue={catalog_base:'',manual_base:manualFor(ws),catalog_file:'catalog.json'};var nl=(prompt('Netlify branch URL (blank keeps current):','')||'').trim();if(nl){base.live_target='netlify';base.netlify=Object.assign({},base.netlify||{},{site_url:nl});}STORE.profiles[n]=base;STORE.provisioned[n]=false;STORE.active=n;saveStore();apply(base);refreshProfileSel();toast('Branch profile '+n+' ('+br+') created — same repo, workspace '+ws);});}
+function dupProfile(){guardThen(()=>{const n=(prompt("Duplicate current profile as:","")||"").trim();if(!n)return;if(STORE.profiles[n]&&!confirm('"'+n+'" exists — overwrite?'))return;var base=gather();var ws=wsFor(n);base.site=n;base.workspace_dir=ws;base.contact_sheet=ws+SEP+sheetName(n);base.catalogue={catalog_base:"",manual_base:manualFor(ws),catalog_file:"catalog.json"};base.repo_name=n;base.repo_path=REPO_BASE+SEP+n;base.repo_remote_url=(base.repo_owner?("https://github.com/"+base.repo_owner+"/"+n):"");STORE.profiles[n]=base;STORE.provisioned[n]=false;STORE.active=n;saveStore();apply(base);refreshProfileSel();toast('Duplicated to "'+n+'" — new workspace '+ws);});}
+function renameProfile(){const old=STORE.active;const n=(prompt("Rename profile (workspace folder is NOT moved — repoint it if needed):",old)||"").trim();if(!n||n===old)return;if(STORE.profiles[n]&&!confirm('"'+n+'" exists — overwrite?'))return;STORE.profiles[n]=STORE.profiles[old];STORE.saved[n]=STORE.saved[old];STORE.provisioned[n]=STORE.provisioned[old];delete STORE.profiles[old];delete STORE.saved[old];delete STORE.provisioned[old];STORE.active=n;saveStore();refreshProfileSel();toast('Renamed to "'+n+'" — check the workspace folder path');}
+function deleteProfile(){const n=STORE.active;if(profileNames().length<=1){alert("Can't delete the only profile.");return;}guardThen(()=>{if(!confirm('Delete profile "'+n+'"?'))return;delete STORE.profiles[n];delete STORE.saved[n];delete STORE.provisioned[n];STORE.active=profileNames()[0];saveStore();apply(STORE.profiles[STORE.active]);refreshProfileSel();toast('Deleted "'+n+'"');});}
+function exportProfiles(){const blob=new Blob([JSON.stringify(STORE,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="wps-profiles.json";a.click();toast("All profiles exported");}
+function importClick(){guardThen(()=>$("loadFile").click());}
+function importProfiles(file){const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result.replace(/\x00/g,""));if(o&&o.profiles){Object.assign(STORE.profiles,o.profiles);if(o.saved)Object.assign(STORE.saved,o.saved);if(o.provisioned)Object.assign(STORE.provisioned,o.provisioned);if(o.active&&STORE.profiles[o.active])STORE.active=o.active;}else if(o&&(o.site||o.schema_version)){const nm=(o.site||("import-"+Date.now()));STORE.profiles[nm]=o;STORE.saved[nm]=JSON.stringify(o);STORE.provisioned[nm]=false;STORE.active=nm;}else{alert("Not a profiles or config file.");return;}saveStore();apply(STORE.profiles[STORE.active]);refreshProfileSel();toast("Imported");}catch(e){alert("Invalid JSON: "+e.message);}};r.readAsText(file);}
+
+// ---- save / copy / reset / open ----
+async function doSave(){const c=gather();let wrote=false,skipped=false;if(fsOK()&&STORE.provisioned&&STORE.provisioned[STORE.active]){const r=await saveToFolder();if(r&&r.ok){wrote=true;skipped=!!r.skipped;}else if(r){alert(r.msg);}}if(!wrote){const blob=new Blob([JSON.stringify(c,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="config-"+STORE.active+".json";a.click();}STORE.saved[STORE.active]=JSON.stringify(c);saveStore();updateDirtyUI();updateStatuses(c);toast(wrote?(skipped?"Kept existing config in workspace":("Saved to workspace: config-"+STORE.active+".json")):("Downloaded to your browser Downloads (couldn\u2019t write the workspace) — move it into "+($("f_workspace").value.trim()||"the workspace folder")));}
+function saveJSON(){if(!canSave()){alert(fsOK()?"Create / link the workspace folder first (Repo workspace section).":"Set the workspace folder path first.");return;}const errs=validate(gather());if(errs.length&&!confirm("Some required fields are blank ("+errs.join(", ")+"). Save anyway?"))return;doSave();}
+function copyJSON(){navigator.clipboard.writeText(JSON.stringify(gather(),null,2)).then(()=>toast("JSON copied"));}
+// ---- Group C: autogenerate brand/domain/stack + reload/refresh from the config file ----
+function wsBase(){var w=(($("f_workspace")&&$("f_workspace").value)||"").trim();while(w&&(w.endsWith(SEP)||w.endsWith("/")))w=w.slice(0,-1);var a=w.split(SEP);var b=a[a.length-1].split("/");return b[b.length-1];}
+async function readConfigFromFolder(){
+  const name="config-"+STORE.active+".json";
+  let dir=await idbGet("ws:"+STORE.active);
+  if(dir){ if(wsBase() && dir.name!==wsBase()){ dir=null; } else { try{ const fh=await dir.getFileHandle(name,{create:false}); const f=await fh.getFile(); return JSON.parse((await f.text()).replace(/\x00/g,"")); }catch(e){} } }
+  if(window.showDirectoryPicker){ try{
+    const d=await window.showDirectoryPicker({mode:"readwrite"});
+    const want=wsBase();
+    if(want && d.name!==want && !confirm("You picked \""+d.name+"\" but profile "+STORE.active+" expects the folder \""+want+"\". Use it anyway?")) return null;
+    await idbSet("ws:"+STORE.active, d); if(STORE){STORE.provisioned[STORE.active]=true; saveStore();}
+    const fh=await d.getFileHandle(name,{create:false}); const f=await fh.getFile(); return JSON.parse((await f.text()).replace(/\x00/g,""));
+  }catch(e){ if(e&&e.name==="AbortError") return null; if(e&&e.name==="NotFoundError"){ alert(name+" was not found in that folder — pick the workspace folder for this profile (the one containing "+name+")."); return null; } } }
+  alert("Couldn\u2019t read "+name+". Use Chrome / Edge."); return null;
+}
+function applySection(id,c){
+  if(id==="brand"){ $("f_brand").value=c.brand_look||""; }
+  else if(id==="ruleset"){ const r=c.domain_ruleset||{}; $("r_strip").value=csv(r.strip); $("r_strip_with").value=r.strip_with||""; $("r_reframe").value=csv(r.reframe); $("r_reframe_with").value=r.reframe_with||""; $("r_append").value=r.append||""; $("r_facility").value=csv(r.facility); $("r_facility_append").value=r.facility_append||""; $("r_only").value=csv(r.only_apply_to); $("r_except").value=csv(r.except); $("r_taxonomy").value=csv(r.taxonomy); $("synRows").innerHTML=""; Object.entries(r.synonyms||{}).forEach(([k,v])=>addSynRow(k,v)); }
+  else if(id==="stack"){ const sp=c.stack_profile||{}; setSel("f_framework",sp.framework||"astro"); setSel("f_cms",sp.cms||"tinacms"); $("f_hero_file").value=sp.hero_content_file||""; $("f_hero_comp").value=sp.hero_component||""; $("f_cld_helper").value=sp.cloudinary_helper||""; $("f_cld_comp").value=sp.cloud_image_component||""; $("f_admin").value=sp.admin_path||"/admin"; $("f_credits").value=sp.credits_page_path||c.credits_page_path||""; $("f_image_config").value=sp.image_config||""; }
+}
+async function reloadJSON(){ const c=await readConfigFromFolder(); if(!c)return; apply(c); if(STORE){STORE.saved[STORE.active]=JSON.stringify(gather());saveStore();} render(); toast("Reloaded config-"+STORE.active+".json from disk"); }
+async function refreshSection(id){ const c=await readConfigFromFolder(); if(!c)return; applySection(id,c); render(); toast(id+" refreshed from the config file"); }
+function resetBlank(id){ if(id==="brand"){ $("f_brand").value=""; } else if(id==="ruleset"){ ["r_strip","r_strip_with","r_reframe","r_reframe_with","r_append","r_facility","r_facility_append","r_only","r_except","r_taxonomy"].forEach(x=>{$(x).value="";}); $("synRows").innerHTML=""; } render(); toast(id+" reset to blank"); }
+function copyAutogenPrompt(){
+  const secs=[]; if($("f_autogen_brand")&&$("f_autogen_brand").checked)secs.push("brand_look"); if($("f_autogen_ruleset")&&$("f_autogen_ruleset").checked)secs.push("domain_ruleset"); if($("f_autogen_stack")&&$("f_autogen_stack").checked)secs.push("stack_profile");
+  if(!secs.length){ alert("Tick 'Autogenerate from repo' in at least one section first (Brand look / Domain ruleset / Tech-stack)."); return; }
+  const c=gather(); const cfgPath=(c.workspace_dir? c.workspace_dir.replace(/[\\/]+$/,"")+"\\config-"+STORE.active+".json" : "config-"+STORE.active+".json");
+  const desc={ "brand_look":"brand_look — a 1-2 sentence aesthetic brief for photo selection (subject, palette, light, mood, PLUS the NOT-clauses of what to avoid), grounded in the site's ACTUAL content/industry.",
+    "domain_ruleset":"domain_ruleset — perception keyword rules (strip, strip_with, reframe, reframe_with, append, facility, facility_append, only_apply_to, except) + synonyms + taxonomy for THIS site's domain (replace the furniture defaults).",
+    "stack_profile":"stack_profile — detect the REAL framework, cms, hero_content_file, hero_component, cloudinary_helper, cloud_image_component, admin_path, credits_page_path by reading the repo." };
+  const body="Read the website repo at:\n  "+(c.repo_path||"<repo_path>")+"\n\nThen edit this config file IN PLACE (keep it valid JSON; change ONLY the fields listed, leave everything else untouched):\n  "+cfgPath+"\n\nFill / rewrite these fields based on what the site actually is:\n"+secs.map(k=>"  - "+desc[k]).join("\n")+"\n\nWhen done, tell me and I'll click 'Reload JSON' / 'Refresh Section' in settings.html to pull your changes.";
+  navigator.clipboard.writeText(body).then(()=>toast("Autogen prompt copied ("+secs.length+" section"+(secs.length>1?"s":"")+") — paste to Claude"));
+}
+function autogenPromptFor(keys){var c=gather();var cfgPath=(c.workspace_dir?trimSlash(c.workspace_dir)+SEP+"config-"+STORE.active+".json":"config-"+STORE.active+".json");var desc={"brand_look":"brand_look — a 1-2 sentence aesthetic brief for photo selection (subject, palette, light, mood, PLUS the NOT-clauses of what to avoid), grounded in the site's ACTUAL content/industry.","domain_ruleset":"domain_ruleset — perception keyword rules (strip, strip_with, reframe, reframe_with, append, facility, facility_append, only_apply_to, except) + synonyms + taxonomy for THIS site's domain (replace any furniture defaults).","stack_profile":"stack_profile — detect the REAL framework, cms, hero_content_file, hero_component, cloudinary_helper, cloud_image_component, admin_path, credits_page_path by reading the repo."};return "Photo-Search autogen — edit the config for the '"+(c.site||STORE.active)+"' repo profile ONLY.\nRepo path: "+(c.repo_path||"<repo_path>")+(c.repo_remote_url?("\nRepo remote: "+c.repo_remote_url):"")+"\nConfig file to edit (THIS profile only): "+cfgPath+"\n\nRead the repo above, then edit ONLY that config file IN PLACE (keep valid JSON; change ONLY the fields listed, leave the rest untouched):\n"+keys.map(function(k){return "  - "+desc[k];}).join("\n")+"\n\nDo NOT touch any other repo or config. When done, tell me and I'll click the section's Refresh button to pull the changes.";}
+function copySectionAutogen(section){var map={brand:"brand_look",ruleset:"domain_ruleset",stack:"stack_profile"};var k=map[section];if(!k)return;if(isDirty()||!(STORE&&STORE.provisioned&&STORE.provisioned[STORE.active])){alert("Save this config to its workspace folder first, so Claude edits the right file.\n\n1) Repo workspace → Create / link workspace folder & files\n2) Save config\n\nThen copy the autogen prompt.");return;}navigator.clipboard.writeText(autogenPromptFor([k])).then(function(){toast(section+" autogen prompt copied ("+STORE.active+") — paste to Claude");});}
+function copyEnvSeed(){ var c=gather(); var tgt=c.env_file || (c.repo_path?trimSlash(c.repo_path)+SEP+".env":"<repo>"+SEP+".env"); var src=REPO_BASE+SEP+"noob-district-site"+SEP+".env"; var cmd='python scripts/ensure_env.py --source "'+src+'" --target "'+tgt+'"'; navigator.clipboard.writeText(cmd).then(function(){toast("Env-seed command copied — run it in the Photo-Search folder");}); }
+function copyCmd(){navigator.clipboard.writeText(buildCmd()).then(()=>toast("Rescan command copied"));}
+function guardReset(){guardThen(()=>{if(!confirm('Reset "'+STORE.active+'" to the default template?\n\nThis overwrites the current values in EVERY field with the reference defaults (a guide of what each field needs). This cannot be undone.'))return;const d=structuredClone(NOOB_DEFAULTS);STORE.profiles[STORE.active]=d;apply(d);toast("Reset to defaults");});}
+function openCs(ev){ev.preventDefault();guardThen(()=>{const u=csUrl(gather());if(!u){alert("Set the workspace folder first — the photo sheet is <workspace>/photo-sheet-<profile>.html.");return;}window.open(u,"_blank");});return false;}
+
+// ---- events ----
+$("loadFile").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;importProfiles(f);e.target.value="";});
+document.addEventListener("input",e=>{if(e.target.id==='f_workspace'&&STORE){STORE.provisioned[STORE.active]=false;}if(e.target.id==='f_nl_admin'){e.target.dataset.manual=e.target.value.trim()?"1":"";}if(e.target.id==='f_env'){e.target.dataset.manual=e.target.value.trim()?"1":"";}if(e.target.id==='f_nl_site')deriveNetlifyAdmin();if(e.target.id==='f_repo_path')deriveEnvFile();render();});
+document.addEventListener("change",e=>{if(e.target.name==='rescanmode')syncModeUI();if(e.target.id&&e.target.id.indexOf('f_autogen_')===0){var sec=e.target.id.replace('f_autogen_','');var n=$('agnote-'+sec);if(n)n.style.display=e.target.checked?'':'none';}render();});
+const psel=$("profileSel");
+psel.addEventListener("focus",e=>{e.target.dataset.prev=e.target.value;});
+psel.addEventListener("change",e=>{const target=e.target.value,prev=e.target.dataset.prev||STORE.active;confirmUnsaved().then(r=>{if(r==='cancel'){e.target.value=prev;return;}loadProfile(target);});});
+
+const spy=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting){document.querySelectorAll("nav.side a").forEach(l=>l.classList.toggle("active",l.getAttribute("href")==="#"+en.target.id));}});},{rootMargin:"-40% 0px -55% 0px"});
+document.querySelectorAll("main section.card").forEach(s=>spy.observe(s));
+
+// ---- Group B: auto-derive (editable) + section lock/unlock ----
+function normAutoFlags(){var site=$("f_nl_site").value.trim();var adm=$("f_nl_admin");var m=site.match(/^https?:\/\/([^.\/]+)\.netlify\.app/i);var dAdm=m?("https://app.netlify.com/sites/"+m[1]):"";adm.dataset.auto=dAdm;adm.dataset.manual=(adm.value.trim()&&adm.value.trim()!==dAdm)?"1":"";var rp=$("f_repo_path").value.trim();var env=$("f_env");var sep2=(rp.indexOf("/")>=0&&rp.indexOf("\\")<0)?"/":SEP;var dEnv=rp?rp.replace(/[\\/]+$/,"")+sep2+".env":"";env.dataset.auto=dEnv;env.dataset.manual=(env.value.trim()&&env.value.trim()!==dEnv)?"1":"";}
+function deriveNetlifyAdmin(){var site=$("f_nl_site").value.trim();var adm=$("f_nl_admin");var m=site.match(/^https?:\/\/([^.\/]+)\.netlify\.app/i);if(!m)return;var derived="https://app.netlify.com/sites/"+m[1];if(adm.dataset.manual!=="1"){adm.value=derived;adm.dataset.auto=derived;}}
+function deriveEnvFile(){var rp=$("f_repo_path").value.trim();var env=$("f_env");if(!rp)return;var sep=(rp.indexOf("/")>=0&&rp.indexOf("\\")<0)?"/":"\\";var derived=rp.replace(/[\\/]+$/,"")+sep+".env";if(env.dataset.manual!=="1"){env.value=derived;env.dataset.auto=derived;}}
+function toggleLock(id){var c=$(id);if(!c)return;var locked=c.classList.toggle("locked");var b=c.querySelector(".lockbtn");if(b)b.textContent=locked?"🔒 Locked":"🔓 Unlocked";}
+(function initLocks(){document.querySelectorAll("main section.card").forEach(function(c){c.classList.add("locked");var head=c.querySelector(".chead");if(!head)return;var b=document.createElement("button");b.type="button";b.className="lockbtn";b.textContent="🔒 Locked";b.title="Lock / unlock this section — sections start locked to prevent accidental edits";b.onclick=function(ev){ev.stopPropagation();toggleLock(c.id);};head.appendChild(b);});})();
+
+// ---- boot ----
+(function boot(){
+  STORE=loadStore();
+  if(!STORE||!STORE.profiles||!Object.keys(STORE.profiles).length){
+    let seed=structuredClone(NOOB_DEFAULTS);
+    try{const old=localStorage.getItem("wps_store_v203")||localStorage.getItem("wps_store_v202");if(old){const o=JSON.parse(old);if(o&&o.profiles){STORE={active:o.active,profiles:o.profiles,saved:o.saved||{},provisioned:{}};}}}catch(e){}
+    if(!STORE||!STORE.profiles){STORE={active:"noob-v1",profiles:{},saved:{},provisioned:{}};STORE.profiles[STORE.active]=seed;}
+  }
+  STORE.saved=STORE.saved||{};STORE.provisioned=STORE.provisioned||{};
+  // v2.27: old MyTrip (main) / MyTrip-v2 profiles are no longer seeded (D6: only mytrip-v3 stays live); existing ones are kept.
+  STORE.mig_mytrip=true; STORE.mig_mytrip_v2=true;
+  if(!STORE.mig_pt_v1){ Object.keys(PT_DEFAULT_PROFILES).forEach(function(n){ if(!STORE.profiles[n]){ STORE.profiles[n]=structuredClone(PT_DEFAULT_PROFILES[n]); STORE.provisioned[n]=false; } }); STORE.mig_pt_v1=true; }
+  if(!STORE.profiles[STORE.active])STORE.active=Object.keys(STORE.profiles)[0];
+  if($("basesNow"))$("basesNow").textContent=(PROJECTS_BASE?"projects root: "+PROJECTS_BASE:"projects root not set")+" · "+(REPO_BASE_V?"repos: "+REPO_BASE_V:"repos not set");
+  // seed clean saved-snapshots for existing profiles so load isn't flagged unsaved
+  refreshProfileSel();
+  apply(STORE.profiles[STORE.active]);
+  Object.keys(STORE.profiles).forEach(n=>{const prev=STORE.active;STORE.active=n;apply(STORE.profiles[n]);STORE.saved[n]=curJSON();STORE.active=prev;});
+  saveStore();
+  apply(STORE.profiles[STORE.active]);
+})();
+</script>
+</body>
+</html>
